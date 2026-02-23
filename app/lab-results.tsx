@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useCallback } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,104 +6,130 @@ import {
   Pressable,
   ScrollView,
   Platform,
+  TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialIcons, Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Colors from "@/constants/colors";
 
 const C = Colors.dark;
 
-const SECTIONS = [
+interface TestDef {
+  name: string;
+  purpose: string;
+  unit: string;
+  refRange: string;
+}
+
+interface CategoryDef {
+  id: number;
+  category: string;
+  icon: keyof typeof MaterialIcons.glyphMap;
+  color: string;
+  tests: TestDef[];
+}
+
+interface SectionDef {
+  section: string;
+  icon: keyof typeof MaterialIcons.glyphMap;
+  sectionColor: string;
+  categories: CategoryDef[];
+}
+
+const SECTIONS: SectionDef[] = [
   {
     section: "Blood Test",
-    icon: "water-drop" as const,
+    icon: "water-drop",
     sectionColor: C.error,
     categories: [
       {
         id: 1,
         category: "Hormonal Test",
-        icon: "biotech" as const,
+        icon: "biotech",
         color: C.primaryLight,
         tests: [
-          { name: "Free and Total Testosterone", purpose: "Detects androgen excess common in PCOS" },
-          { name: "Estrone and Estradiol", purpose: "Evaluates estrogen levels and ovarian activity" },
-          { name: "FSH", purpose: "Assesses ovarian reserve and function" },
-          { name: "HbA1c", purpose: "Measures average blood sugar over 3 months" },
-          { name: "SHBG", purpose: "Low levels associated with insulin resistance and PCOS" },
-          { name: "DHEA", purpose: "Measures adrenal androgen production" },
-          { name: "Progesterone", purpose: "Confirms ovulation and luteal phase function" },
-          { name: "LH", purpose: "Elevated LH:FSH ratio suggests PCOS" },
-          { name: "Fasting Insulin (Insulin Resistance)", purpose: "Detects hyperinsulinemia and insulin resistance" },
+          { name: "Free Testosterone", purpose: "Detects androgen excess common in PCOS", unit: "pg/mL", refRange: "0.2 - 5.0" },
+          { name: "Total Testosterone", purpose: "Overall androgen level assessment", unit: "ng/dL", refRange: "15 - 70" },
+          { name: "Estrone (E1)", purpose: "Evaluates peripheral estrogen production", unit: "pg/mL", refRange: "17 - 200" },
+          { name: "Estradiol (E2)", purpose: "Primary ovarian estrogen assessment", unit: "pg/mL", refRange: "15 - 350" },
+          { name: "FSH", purpose: "Assesses ovarian reserve and function", unit: "mIU/mL", refRange: "3.5 - 12.5" },
+          { name: "HbA1c", purpose: "Measures average blood sugar over 3 months", unit: "%", refRange: "4.0 - 5.6" },
+          { name: "SHBG", purpose: "Low levels associated with insulin resistance", unit: "nmol/L", refRange: "18 - 144" },
+          { name: "DHEA", purpose: "Measures adrenal androgen production", unit: "µg/dL", refRange: "35 - 430" },
+          { name: "Progesterone", purpose: "Confirms ovulation and luteal phase", unit: "ng/mL", refRange: "1.0 - 28.0" },
+          { name: "LH", purpose: "Elevated LH:FSH ratio suggests PCOS", unit: "mIU/mL", refRange: "2.0 - 15.0" },
+          { name: "Fasting Insulin", purpose: "Detects hyperinsulinemia", unit: "µIU/mL", refRange: "2.6 - 24.9" },
         ],
       },
       {
         id: 2,
         category: "Fertility Test",
-        icon: "favorite" as const,
+        icon: "favorite",
         color: "#F472B6",
         tests: [
-          { name: "AMH", purpose: "Assesses ovarian reserve and follicle count" },
-          { name: "Inhibin B", purpose: "Evaluates granulosa cell function and ovarian reserve" },
+          { name: "AMH", purpose: "Assesses ovarian reserve and follicle count", unit: "ng/mL", refRange: "1.0 - 3.5" },
+          { name: "Inhibin B", purpose: "Evaluates granulosa cell function", unit: "pg/mL", refRange: "20 - 150" },
         ],
       },
       {
         id: 3,
         category: "Rule Out Test",
-        icon: "search" as const,
+        icon: "search",
         color: C.warning,
         tests: [
-          { name: "TSH", purpose: "Primary screening for thyroid dysfunction" },
-          { name: "Free T3", purpose: "Assesses active thyroid hormone levels" },
-          { name: "Free T4", purpose: "Evaluates thyroid hormone output" },
-          { name: "Reverse T3", purpose: "Identifies thyroid conversion issues" },
-          { name: "TPO Antibodies", purpose: "Detects autoimmune thyroid conditions" },
-          { name: "Thyroglobulin Antibodies", purpose: "Screens for Hashimoto's or Graves' disease" },
-          { name: "Prolactin", purpose: "Rules out hyperprolactinemia causing irregular cycles" },
-          { name: "Cortisol AM", purpose: "Evaluates adrenal function and stress response" },
+          { name: "TSH", purpose: "Primary thyroid screening", unit: "mIU/L", refRange: "0.4 - 4.0" },
+          { name: "Free T3", purpose: "Active thyroid hormone levels", unit: "pg/mL", refRange: "2.0 - 4.4" },
+          { name: "Free T4", purpose: "Thyroid hormone output", unit: "ng/dL", refRange: "0.8 - 1.8" },
+          { name: "Reverse T3", purpose: "Identifies thyroid conversion issues", unit: "ng/dL", refRange: "9.2 - 24.1" },
+          { name: "TPO Antibodies", purpose: "Detects autoimmune thyroid conditions", unit: "IU/mL", refRange: "< 34" },
+          { name: "Thyroglobulin Ab", purpose: "Screens for Hashimoto's / Graves'", unit: "IU/mL", refRange: "< 40" },
+          { name: "Prolactin", purpose: "Rules out hyperprolactinemia", unit: "ng/mL", refRange: "4.8 - 23.3" },
+          { name: "Cortisol AM", purpose: "Evaluates adrenal function", unit: "µg/dL", refRange: "6.2 - 19.4" },
         ],
       },
       {
         id: 4,
         category: "Health Monitoring Test",
-        icon: "monitor-heart" as const,
+        icon: "monitor-heart",
         color: C.success,
         tests: [
-          { name: "CBC", purpose: "Complete blood count to assess overall health" },
-          { name: "CMP", purpose: "Comprehensive metabolic panel for organ function" },
+          { name: "CBC", purpose: "Complete blood count", unit: "", refRange: "See report" },
+          { name: "CMP", purpose: "Comprehensive metabolic panel", unit: "", refRange: "See report" },
         ],
       },
       {
         id: 5,
         category: "Other Test",
-        icon: "science" as const,
+        icon: "science",
         color: "#38BDF8",
         tests: [
-          { name: "Lipid Panel", purpose: "Assesses cardiovascular risk and cholesterol levels" },
-          { name: "Apo B", purpose: "Measures atherogenic lipoprotein particles" },
-          { name: "Lp(a)", purpose: "Genetic cardiovascular risk marker" },
-          { name: "ESR", purpose: "Non-specific inflammation indicator" },
-          { name: "Vitamin D", purpose: "Deficiency linked to PCOS severity" },
-          { name: "hs-CRP", purpose: "High-sensitivity marker of systemic inflammation" },
+          { name: "Lipid Panel", purpose: "Cardiovascular risk assessment", unit: "", refRange: "See report" },
+          { name: "Apo B", purpose: "Atherogenic lipoprotein particles", unit: "mg/dL", refRange: "< 100" },
+          { name: "Lp(a)", purpose: "Genetic cardiovascular risk marker", unit: "nmol/L", refRange: "< 75" },
+          { name: "ESR", purpose: "Non-specific inflammation indicator", unit: "mm/hr", refRange: "0 - 20" },
+          { name: "Vitamin D", purpose: "Deficiency linked to PCOS severity", unit: "ng/mL", refRange: "30 - 100" },
+          { name: "hs-CRP", purpose: "Systemic inflammation marker", unit: "mg/L", refRange: "< 3.0" },
         ],
       },
     ],
   },
   {
     section: "Radiology",
-    icon: "radiology" as const,
+    icon: "radiology",
     sectionColor: C.info,
     categories: [
       {
         id: 1,
         category: "Ultrasound",
-        icon: "radiology" as const,
+        icon: "radiology",
         color: C.info,
         tests: [
-          { name: "Pelvic / Transvaginal Ultrasound", purpose: "Assesses ovarian morphology and cyst presence" },
-          { name: "MRI (Abdomen) - Sometimes", purpose: "Detailed imaging when further evaluation is needed" },
+          { name: "Pelvic / Transvaginal US", purpose: "Ovarian morphology & cyst assessment", unit: "", refRange: "See report" },
+          { name: "MRI (Abdomen)", purpose: "Detailed imaging if indicated", unit: "", refRange: "See report" },
         ],
       },
     ],
@@ -115,6 +141,9 @@ export default function LabResultsScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const [results, setResults] = useState<Record<string, string>>({});
+  const [statuses, setStatuses] = useState<Record<string, string>>({});
+
   let totalTests = 0;
   let totalCategories = 0;
   SECTIONS.forEach((s) => {
@@ -122,34 +151,75 @@ export default function LabResultsScreen() {
     s.categories.forEach((c) => { totalTests += c.tests.length; });
   });
 
+  const filledCount = Object.values(results).filter((v) => v.trim().length > 0).length;
+
+  const updateResult = (testName: string, value: string) => {
+    setResults((prev) => ({ ...prev, [testName]: value }));
+  };
+
+  const cycleStatus = (testName: string) => {
+    Haptics.selectionAsync();
+    setStatuses((prev) => {
+      const current = prev[testName] || "pending";
+      const next = current === "pending" ? "normal" : current === "normal" ? "abnormal" : current === "abnormal" ? "critical" : "pending";
+      return { ...prev, [testName]: next };
+    });
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "normal": return C.success;
+      case "abnormal": return C.warning;
+      case "critical": return C.error;
+      default: return C.textTertiary;
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "normal": return "Normal";
+      case "abnormal": return "Abnormal";
+      case "critical": return "Critical";
+      default: return "Pending";
+    }
+  };
+
+  const handleSaveAndDiagnose = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await AsyncStorage.setItem("labResults", JSON.stringify(results));
+    await AsyncStorage.setItem("labStatuses", JSON.stringify(statuses));
+    router.push("/diagnostics");
+  }, [results, statuses]);
+
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>Lab Recommendations</Text>
+        <Text style={styles.headerTitle}>Lab Results</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: bottomPad + 100, paddingHorizontal: 20 }}
+        contentContainerStyle={{ paddingBottom: bottomPad + 110, paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <Animated.View entering={FadeInDown.duration(400)}>
           <View style={styles.verifiedBanner}>
             <MaterialIcons name="verified" size={20} color={C.success} />
-            <Text style={styles.verifiedTitle}>Recommended Actions</Text>
+            <Text style={styles.verifiedTitle}>Enter Your Lab Results</Text>
           </View>
           <Text style={styles.bannerDesc}>
-            Based on your profile mapping and symptoms, our clinical engine recommends the following diagnostic steps.
+            Enter your test values below. Tap the status badge to mark each result as Normal, Abnormal, or Critical.
           </Text>
         </Animated.View>
 
         <View style={styles.summaryRow}>
           <View style={styles.summaryCard}>
-            <Text style={styles.summaryNum}>{totalCategories}</Text>
-            <Text style={styles.summaryLabel}>Categories</Text>
+            <Text style={styles.summaryNum}>{filledCount}</Text>
+            <Text style={styles.summaryLabel}>Entered</Text>
           </View>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryNum}>{totalTests}</Text>
@@ -158,7 +228,7 @@ export default function LabResultsScreen() {
         </View>
 
         {SECTIONS.map((section, sIdx) => (
-          <Animated.View key={section.section} entering={FadeInDown.delay(sIdx * 100).duration(400)}>
+          <Animated.View key={section.section} entering={FadeInDown.delay(sIdx * 80).duration(400)}>
             <View style={styles.sectionHeader}>
               <View style={[styles.sectionIconBox, { backgroundColor: `${section.sectionColor}15` }]}>
                 <MaterialIcons name={section.icon} size={22} color={section.sectionColor} />
@@ -168,7 +238,7 @@ export default function LabResultsScreen() {
             </View>
 
             {section.categories.map((cat, catIdx) => (
-              <Animated.View key={cat.category} entering={FadeInDown.delay((sIdx * 100) + (catIdx * 60)).duration(400)}>
+              <Animated.View key={`${section.section}-${cat.category}`} entering={FadeInDown.delay((sIdx * 80) + (catIdx * 50)).duration(400)}>
                 <View style={styles.categoryCard}>
                   <View style={styles.categoryHeader}>
                     <View style={[styles.categoryIconBox, { backgroundColor: `${cat.color}15` }]}>
@@ -185,36 +255,55 @@ export default function LabResultsScreen() {
                     </View>
                   </View>
 
-                  <View style={styles.testsContainer}>
-                    {cat.tests.map((test, testIdx) => (
+                  {cat.tests.map((test, testIdx) => {
+                    const status = statuses[test.name] || "pending";
+                    const statusColor = getStatusColor(status);
+                    return (
                       <View
                         key={test.name}
                         style={[
-                          styles.testRow,
-                          testIdx < cat.tests.length - 1 && styles.testRowBorder,
+                          styles.testItem,
+                          testIdx < cat.tests.length - 1 && styles.testItemBorder,
                         ]}
                       >
-                        <View style={styles.testBullet}>
+                        <View style={styles.testTopRow}>
                           <View style={[styles.testDot, { backgroundColor: cat.color }]} />
-                        </View>
-                        <View style={{ flex: 1 }}>
                           <Text style={styles.testName}>{test.name}</Text>
-                          <Text style={styles.testPurpose}>{test.purpose}</Text>
+                          <Pressable onPress={() => cycleStatus(test.name)} style={[styles.statusBadge, { backgroundColor: `${statusColor}15`, borderColor: `${statusColor}30` }]}>
+                            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                            <Text style={[styles.statusText, { color: statusColor }]}>{getStatusLabel(status)}</Text>
+                          </Pressable>
+                        </View>
+                        <Text style={styles.testPurpose}>{test.purpose}</Text>
+                        <View style={styles.inputRow}>
+                          <TextInput
+                            style={styles.valueInput}
+                            placeholder="Enter value"
+                            placeholderTextColor={C.textTertiary}
+                            value={results[test.name] || ""}
+                            onChangeText={(v) => updateResult(test.name, v)}
+                            keyboardType={test.unit ? "decimal-pad" : "default"}
+                          />
+                          {!!test.unit && <Text style={styles.unitText}>{test.unit}</Text>}
+                          <View style={styles.refRangeBox}>
+                            <Text style={styles.refLabel}>Ref:</Text>
+                            <Text style={styles.refValue}>{test.refRange}</Text>
+                          </View>
                         </View>
                       </View>
-                    ))}
-                  </View>
+                    );
+                  })}
                 </View>
               </Animated.View>
             ))}
           </Animated.View>
         ))}
 
-        <Animated.View entering={FadeInDown.delay(700).duration(400)}>
+        <Animated.View entering={FadeInDown.delay(600).duration(400)}>
           <View style={styles.disclaimer}>
             <MaterialIcons name="gavel" size={16} color={C.textTertiary} />
             <Text style={styles.disclaimerText}>
-              These recommendations are based on your survey responses and are for informational purposes only. Please consult with a healthcare professional before proceeding with any medical tests.
+              Enter your lab values exactly as shown on your report. The diagnostic analysis is for informational purposes only and should not replace professional medical advice.
             </Text>
           </View>
         </Animated.View>
@@ -230,14 +319,11 @@ export default function LabResultsScreen() {
             <Text style={styles.footerBackText}>Back</Text>
           </Pressable>
           <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.push("/appointment");
-            }}
+            onPress={handleSaveAndDiagnose}
             style={({ pressed }) => [styles.footerNext, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
           >
-            <MaterialIcons name="calendar-month" size={20} color="#fff" />
-            <Text style={styles.footerNextText}>Book Appointment</Text>
+            <MaterialIcons name="analytics" size={20} color="#fff" />
+            <Text style={styles.footerNextText}>View Diagnostics</Text>
           </Pressable>
         </View>
       </View>
@@ -348,7 +434,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   categoryIconBox: {
     width: 42,
@@ -386,25 +472,18 @@ const styles = StyleSheet.create({
     color: C.textTertiary,
     marginTop: 2,
   },
-  testsContainer: {
-    backgroundColor: C.surfaceHighlight,
-    borderRadius: 8,
-    overflow: "hidden",
+  testItem: {
+    paddingVertical: 12,
   },
-  testRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    padding: 12,
-    gap: 10,
-  },
-  testRowBorder: {
+  testItemBorder: {
     borderBottomWidth: 1,
     borderBottomColor: C.border,
   },
-  testBullet: {
-    width: 20,
-    paddingTop: 5,
+  testTopRow: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
   },
   testDot: {
     width: 8,
@@ -412,16 +491,78 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   testName: {
+    flex: 1,
     fontFamily: "Manrope_600SemiBold",
     fontSize: 14,
     color: C.text,
+  },
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusText: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 11,
   },
   testPurpose: {
     fontFamily: "Manrope_400Regular",
     fontSize: 12,
     color: C.textTertiary,
-    marginTop: 2,
-    lineHeight: 17,
+    marginBottom: 8,
+    marginLeft: 16,
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginLeft: 16,
+  },
+  valueInput: {
+    flex: 1,
+    backgroundColor: C.surfaceHighlight,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 14,
+    color: C.text,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  unitText: {
+    fontFamily: "Manrope_500Medium",
+    fontSize: 12,
+    color: C.textSecondary,
+    minWidth: 45,
+  },
+  refRangeBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: C.surfaceHighlight,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  refLabel: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 10,
+    color: C.textTertiary,
+  },
+  refValue: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 11,
+    color: C.textSecondary,
   },
   disclaimer: {
     flexDirection: "row",
