@@ -32,7 +32,10 @@ function RootLayoutNav() {
       <Stack.Screen name="processing" options={{ gestureEnabled: false }} />
       <Stack.Screen name="dashboard" options={{ gestureEnabled: false }} />
       <Stack.Screen name="symptoms" />
+      <Stack.Screen name="recommended-tests" />
+      <Stack.Screen name="registration" />
       <Stack.Screen name="lab-results" />
+      <Stack.Screen name="diagnostics" />
       <Stack.Screen name="appointment" />
     </Stack>
   );
