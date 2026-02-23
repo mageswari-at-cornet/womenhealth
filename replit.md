@@ -1,0 +1,33 @@
+# Fertia - Fertility Health Assessment App
+
+## Overview
+Fertia is a clinical-grade fertility health assessment mobile app built with Expo/React Native. It helps users identify potential symptoms of PCOS and Endometriosis through a guided questionnaire, symptom mapping, lab recommendations, and tele-consultation scheduling.
+
+## Recent Changes
+- 2026-02-23: Initial build from Stitch designs - Welcome screen, 3-step questionnaire, processing animation, patient journey dashboard, symptoms review, lab recommendations, appointment scheduling
+
+## Architecture
+- **Frontend**: Expo Router (file-based routing), React Native
+- **Backend**: Express.js (minimal, serves landing page and API)
+- **State**: AsyncStorage for questionnaire data persistence
+- **Design**: Dark theme, purple accent (#5B2BEE), Manrope font, 8px border radius
+- **No tabs**: Flow-based navigation (Welcome → Questionnaire → Processing → Dashboard → Detail screens)
+
+## Screens
+1. `app/index.tsx` - Welcome/Landing with Fertia branding
+2. `app/questionnaire.tsx` - 3-step questionnaire (cycles, pain/symptoms, clinical history)
+3. `app/processing.tsx` - Animated profile mapping screen
+4. `app/dashboard.tsx` - Patient journey dashboard with 4 stage cards
+5. `app/symptoms.tsx` - Symptoms review with PCOS/Endometriosis likelihood
+6. `app/lab-results.tsx` - Recommended lab tests
+7. `app/appointment.tsx` - Tele-consultation scheduling with specialist/date/time
+
+## Design Theme
+- Color mode: Dark
+- Primary: #5B2BEE (purple)
+- Font: Manrope (Google Fonts)
+- Border radius: 8px
+- Background: #0A0A0F
+
+## User Preferences
+- Imported from Google Stitch project ID 6077262304326867055
