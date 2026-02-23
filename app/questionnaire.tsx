@@ -47,13 +47,44 @@ const PAIN_LOCATIONS = [
   "Other locations",
 ];
 
+const PHYSICAL_SYMPTOMS = [
+  { id: "acne", label: "Acne", desc: "Persistent or adult-onset acne breakouts", icon: "face" as const },
+  { id: "hirsutism", label: "Excessive Hair Growth", desc: "Unwanted facial or body hair (Hirsutism)", icon: "spa" as const },
+  { id: "weight", label: "Unexplained Weight Gain", desc: "Difficulty losing or managing weight", icon: "fitness-center" as const },
+  { id: "hair", label: "Hair Thinning", desc: "Scalp hair loss or noticeable thinning", icon: "content-cut" as const },
+  { id: "fatigue", label: "Chronic Fatigue", desc: "Persistent tiredness unrelated to sleep", icon: "bedtime" as const },
+  { id: "skin_darkening", label: "Skin Darkening", desc: "Dark patches on neck, groin, or underarms", icon: "palette" as const },
+  { id: "mood_swings", label: "Mood Swings", desc: "Sudden emotional changes or irritability", icon: "mood" as const },
+  { id: "headaches", label: "Headaches / Migraines", desc: "Recurring headaches around menstruation", icon: "psychology" as const },
+  { id: "none", label: "None of these", desc: "I don't experience any of the above", icon: "check-circle" as const },
+];
+
+const FAMILY_CONDITIONS = [
+  { id: "pcos", label: "PCOS", desc: "Polycystic Ovary Syndrome" },
+  { id: "endometriosis", label: "Endometriosis", desc: "Endometrial tissue outside uterus" },
+  { id: "thyroid", label: "Thyroid Disorders", desc: "Hypothyroidism or Hyperthyroidism" },
+  { id: "diabetes", label: "Type 2 Diabetes", desc: "Insulin resistance / diabetes" },
+  { id: "infertility", label: "Infertility", desc: "Difficulty conceiving" },
+  { id: "autoimmune", label: "Autoimmune Disorders", desc: "Lupus, RA, or similar conditions" },
+  { id: "none", label: "None / Unknown", desc: "No known family history" },
+];
+
 const WEIGHT_OPTIONS = [
   { label: "Consistent weight gain recently", icon: "trending-up" as const },
   { label: "Relatively stable weight", icon: "remove" as const },
   { label: "Frequent fluctuations", icon: "unfold-more" as const },
 ];
 
-const STEP_TITLES = ["Basic Information", "Cycle Information", "Pain & Symptoms", "Clinical History"];
+const STEP_TITLES = [
+  "Basic Information",
+  "Cycle Information",
+  "Pain & Symptoms",
+  "Physical Symptoms",
+  "Family & History",
+  "Clinical History",
+];
+
+const totalSteps = 6;
 
 export default function QuestionnaireScreen() {
   const insets = useSafeAreaInsets();
@@ -75,6 +106,10 @@ export default function QuestionnaireScreen() {
   const [painLocations, setPainLocations] = useState<string[]>([]);
   const [digestiveIssues, setDigestiveIssues] = useState<string | null>(null);
 
+  const [physicalSymptoms, setPhysicalSymptoms] = useState<string[]>([]);
+
+  const [familyConditions, setFamilyConditions] = useState<string[]>([]);
+
   const [insulinResistance, setInsulinResistance] = useState<string | null>(null);
   const [hadUltrasound, setHadUltrasound] = useState<string | null>(null);
   const [weightHistory, setWeightHistory] = useState("");
@@ -86,7 +121,29 @@ export default function QuestionnaireScreen() {
     );
   };
 
-  const totalSteps = 4;
+  const togglePhysicalSymptom = (id: string) => {
+    Haptics.selectionAsync();
+    if (id === "none") {
+      setPhysicalSymptoms((prev) => prev.includes("none") ? [] : ["none"]);
+      return;
+    }
+    setPhysicalSymptoms((prev) => {
+      const filtered = prev.filter((s) => s !== "none");
+      return filtered.includes(id) ? filtered.filter((s) => s !== id) : [...filtered, id];
+    });
+  };
+
+  const toggleFamilyCondition = (id: string) => {
+    Haptics.selectionAsync();
+    if (id === "none") {
+      setFamilyConditions((prev) => prev.includes("none") ? [] : ["none"]);
+      return;
+    }
+    setFamilyConditions((prev) => {
+      const filtered = prev.filter((s) => s !== "none");
+      return filtered.includes(id) ? filtered.filter((s) => s !== id) : [...filtered, id];
+    });
+  };
 
   const nextStep = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -104,6 +161,8 @@ export default function QuestionnaireScreen() {
         painLevel,
         painLocations,
         digestiveIssues,
+        physicalSymptoms,
+        familyConditions,
         insulinResistance,
         hadUltrasound,
         weightHistory,
@@ -111,7 +170,7 @@ export default function QuestionnaireScreen() {
       await AsyncStorage.setItem("questionnaire", JSON.stringify(data));
       router.push("/processing");
     }
-  }, [step, age, relationship, fertilityStatus, firstPeriodAge, cycleType, periodLength, flowLevel, painLevel, painLocations, digestiveIssues, insulinResistance, hadUltrasound, weightHistory]);
+  }, [step, age, relationship, fertilityStatus, firstPeriodAge, cycleType, periodLength, flowLevel, painLevel, painLocations, digestiveIssues, physicalSymptoms, familyConditions, insulinResistance, hadUltrasound, weightHistory]);
 
   const prevStep = () => {
     Haptics.selectionAsync();
@@ -302,9 +361,66 @@ export default function QuestionnaireScreen() {
 
   const renderStep3 = () => (
     <Animated.View key="step3" entering={FadeIn.duration(300)}>
+      <Text style={styles.questionTitle}>Do you experience any of these physical symptoms?</Text>
+      <Text style={styles.helperText}>Select all that apply to you.</Text>
+      {PHYSICAL_SYMPTOMS.map((sym) => {
+        const isSelected = physicalSymptoms.includes(sym.id);
+        return (
+          <Pressable
+            key={sym.id}
+            onPress={() => togglePhysicalSymptom(sym.id)}
+            style={[styles.symptomCard, isSelected && styles.symptomCardSelected]}
+          >
+            <View style={[styles.symptomIconBox, isSelected && styles.symptomIconBoxSelected]}>
+              <MaterialIcons name={sym.icon} size={22} color={isSelected ? C.primaryLight : C.textSecondary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.symptomLabel, isSelected && styles.symptomLabelSelected]}>{sym.label}</Text>
+              <Text style={styles.symptomDesc}>{sym.desc}</Text>
+            </View>
+            <MaterialIcons
+              name={isSelected ? "check-circle" : "radio-button-unchecked"}
+              size={22}
+              color={isSelected ? C.primaryLight : C.textTertiary}
+            />
+          </Pressable>
+        );
+      })}
+    </Animated.View>
+  );
+
+  const renderStep4 = () => (
+    <Animated.View key="step4" entering={FadeIn.duration(300)}>
+      <Text style={styles.questionTitle}>Select any conditions present in your immediate family</Text>
+      <Text style={styles.helperText}>Parents, siblings, or grandparents. Select all that apply.</Text>
+      {FAMILY_CONDITIONS.map((cond) => {
+        const isSelected = familyConditions.includes(cond.id);
+        return (
+          <Pressable
+            key={cond.id}
+            onPress={() => toggleFamilyCondition(cond.id)}
+            style={[styles.familyCard, isSelected && styles.familyCardSelected]}
+          >
+            <MaterialIcons
+              name={isSelected ? "check-box" : "check-box-outline-blank"}
+              size={22}
+              color={isSelected ? C.primaryLight : C.textTertiary}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.familyLabel, isSelected && styles.familyLabelSelected]}>{cond.label}</Text>
+              <Text style={styles.familyDesc}>{cond.desc}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </Animated.View>
+  );
+
+  const renderStep5 = () => (
+    <Animated.View key="step5" entering={FadeIn.duration(300)}>
       <View style={styles.finalStepBadge}>
         <Text style={styles.finalStepText}>Final Step</Text>
-        <Text style={styles.finalStepSub}>Step 4 of 4</Text>
+        <Text style={styles.finalStepSub}>Step {totalSteps} of {totalSteps}</Text>
       </View>
 
       <Text style={styles.questionTitle}>Have you ever been diagnosed with insulin resistance?</Text>
@@ -376,6 +492,8 @@ export default function QuestionnaireScreen() {
         {step === 1 && renderStep1()}
         {step === 2 && renderStep2()}
         {step === 3 && renderStep3()}
+        {step === 4 && renderStep4()}
+        {step === 5 && renderStep5()}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: bottomPad + 12 }]}>
@@ -741,6 +859,71 @@ const styles = StyleSheet.create({
     color: C.textSecondary,
   },
   yesNoTextSelected: { color: C.primaryLight },
+  symptomCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: C.surface,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    padding: 14,
+    marginBottom: 8,
+    gap: 12,
+  },
+  symptomCardSelected: {
+    backgroundColor: C.primaryDim,
+    borderColor: C.primaryLight,
+  },
+  symptomIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: C.surfaceHighlight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  symptomIconBoxSelected: {
+    backgroundColor: "rgba(91,43,238,0.25)",
+  },
+  symptomLabel: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.text,
+  },
+  symptomLabelSelected: { color: C.primaryLight },
+  symptomDesc: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 12,
+    color: C.textTertiary,
+    marginTop: 2,
+  },
+  familyCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: C.surface,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    padding: 14,
+    marginBottom: 8,
+    gap: 12,
+  },
+  familyCardSelected: {
+    backgroundColor: C.primaryDim,
+    borderColor: C.primaryLight,
+  },
+  familyLabel: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.text,
+  },
+  familyLabelSelected: { color: C.primaryLight },
+  familyDesc: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 12,
+    color: C.textTertiary,
+    marginTop: 2,
+  },
   finalStepBadge: {
     flexDirection: "row",
     alignItems: "center",

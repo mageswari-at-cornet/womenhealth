@@ -51,10 +51,17 @@ export default function SymptomsScreen() {
       const raw = await AsyncStorage.getItem("questionnaire");
       if (raw) {
         const data = JSON.parse(raw);
+        const ps = data.physicalSymptoms || [];
         setSymptoms((prev) =>
           prev.map((s) => {
             if (s.id === "irregular" && data.cycleType === "Irregular") return { ...s, enabled: true };
             if (s.id === "painful") return { ...s, severity: data.painLevel || 7, enabled: data.painLevel > 3 };
+            if (s.id === "acne") return { ...s, enabled: ps.includes("acne") };
+            if (s.id === "facial_hair") return { ...s, enabled: ps.includes("hirsutism") };
+            if (s.id === "weight") return { ...s, enabled: ps.includes("weight") };
+            if (s.id === "hair_thin") return { ...s, enabled: ps.includes("hair") };
+            if (s.id === "mood") return { ...s, enabled: ps.includes("mood_swings") };
+            if (s.id === "pigment") return { ...s, enabled: ps.includes("skin_darkening") };
             return s;
           })
         );
