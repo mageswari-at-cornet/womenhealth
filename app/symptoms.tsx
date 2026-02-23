@@ -175,13 +175,15 @@ export default function SymptomsScreen() {
             <Text style={styles.footerBackText}>Back</Text>
           </Pressable>
           <Pressable
-            onPress={() => {
+            onPress={async () => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.push("/registration");
+              const checked = symptoms.filter((s) => s.checked).map((s) => s.id);
+              await AsyncStorage.setItem("checkedSymptoms", JSON.stringify(checked));
+              router.push("/recommended-tests");
             }}
             style={({ pressed }) => [styles.footerNext, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
           >
-            <Text style={styles.footerNextText}>Register</Text>
+            <Text style={styles.footerNextText}>Recommended Tests</Text>
             <MaterialIcons name="arrow-forward" size={20} color="#fff" />
           </Pressable>
         </View>
