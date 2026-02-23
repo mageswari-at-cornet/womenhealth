@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   StyleSheet,
   Text,
@@ -30,21 +30,31 @@ export default function RegistrationScreen() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [dob, setDob] = useState("");
+  const [age, setAge] = useState("");
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
   const [bloodType, setBloodType] = useState("");
-  const [emergencyName, setEmergencyName] = useState("");
-  const [emergencyPhone, setEmergencyPhone] = useState("");
-  const [allergies, setAllergies] = useState("");
-  const [medications, setMedications] = useState("");
-  const [insuranceProvider, setInsuranceProvider] = useState("");
-  const [insuranceId, setInsuranceId] = useState("");
-  const [consent, setConsent] = useState(false);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
 
-  const isValid = fullName.trim().length > 0 && email.trim().length > 0 && consent;
+  const bmi = useMemo(() => {
+    const h = parseFloat(height);
+    const w = parseFloat(weight);
+    if (!h || !w || h <= 0) return "";
+    const heightM = h / 100;
+    return (w / (heightM * heightM)).toFixed(1);
+  }, [height, weight]);
+
+  const isValid =
+    fullName.trim().length > 0 &&
+    email.trim().length > 0 &&
+    phone.trim().length > 0 &&
+    age.trim().length > 0 &&
+    height.trim().length > 0 &&
+    weight.trim().length > 0 &&
+    bloodType.length > 0;
 
   const handleSubmit = async () => {
     if (!isValid) return;
@@ -53,15 +63,11 @@ export default function RegistrationScreen() {
       fullName,
       email,
       phone,
-      dob,
+      age,
+      height,
+      weight,
+      bmi,
       bloodType,
-      emergencyName,
-      emergencyPhone,
-      allergies,
-      medications,
-      insuranceProvider,
-      insuranceId,
-      consent,
       registeredAt: new Date().toISOString(),
     };
     await AsyncStorage.setItem("registration", JSON.stringify(registration));
@@ -95,17 +101,15 @@ export default function RegistrationScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.infoTitle}>Complete Your Profile</Text>
                 <Text style={styles.infoText}>
-                  Register your details to proceed with lab results and consultations. Fields marked with * are required.
+                  All fields are required to proceed with lab results and consultations.
                 </Text>
               </View>
             </View>
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(80).duration(400)}>
-            <Text style={styles.sectionTitle}>Personal Information</Text>
-
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Full Name *</Text>
+              <Text style={styles.fieldLabel}>Full Name</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Enter your full name"
@@ -117,7 +121,7 @@ export default function RegistrationScreen() {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Email Address *</Text>
+              <Text style={styles.fieldLabel}>Email ID</Text>
               <TextInput
                 style={styles.input}
                 placeholder="your@email.com"
@@ -142,17 +146,65 @@ export default function RegistrationScreen() {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Date of Birth</Text>
+              <Text style={styles.fieldLabel}>Age</Text>
               <TextInput
                 style={styles.input}
-                placeholder="MM/DD/YYYY"
+                placeholder="e.g., 28"
                 placeholderTextColor={C.textTertiary}
-                value={dob}
-                onChangeText={setDob}
-                keyboardType="numbers-and-punctuation"
+                value={age}
+                onChangeText={setAge}
+                keyboardType="numeric"
               />
             </View>
+          </Animated.View>
 
+          <Animated.View entering={FadeInDown.delay(160).duration(400)}>
+            <View style={styles.rowFields}>
+              <View style={[styles.fieldGroup, { flex: 1 }]}>
+                <Text style={styles.fieldLabel}>Height (cm)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g., 165"
+                  placeholderTextColor={C.textTertiary}
+                  value={height}
+                  onChangeText={setHeight}
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={[styles.fieldGroup, { flex: 1 }]}>
+                <Text style={styles.fieldLabel}>Weight (kg)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g., 60"
+                  placeholderTextColor={C.textTertiary}
+                  value={weight}
+                  onChangeText={setWeight}
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
+            <View style={styles.bmiCard}>
+              <View style={styles.bmiHeader}>
+                <MaterialIcons name="monitor-weight" size={20} color={C.primaryLight} />
+                <Text style={styles.bmiLabel}>BMI (Auto-calculated)</Text>
+              </View>
+              <Text style={styles.bmiValue}>{bmi || "—"}</Text>
+              {!!bmi && (
+                <Text style={styles.bmiCategory}>
+                  {parseFloat(bmi) < 18.5
+                    ? "Underweight"
+                    : parseFloat(bmi) < 25
+                      ? "Normal"
+                      : parseFloat(bmi) < 30
+                        ? "Overweight"
+                        : "Obese"}
+                </Text>
+              )}
+            </View>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(240).duration(400)}>
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Blood Type</Text>
               <View style={styles.chipRow}>
@@ -170,107 +222,6 @@ export default function RegistrationScreen() {
                 ))}
               </View>
             </View>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(160).duration(400)}>
-            <Text style={styles.sectionTitle}>Medical Information</Text>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Known Allergies</Text>
-              <TextInput
-                style={[styles.input, styles.multilineInput]}
-                placeholder="List any known allergies (e.g., Penicillin, Latex)"
-                placeholderTextColor={C.textTertiary}
-                value={allergies}
-                onChangeText={setAllergies}
-                multiline
-                numberOfLines={3}
-              />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Current Medications</Text>
-              <TextInput
-                style={[styles.input, styles.multilineInput]}
-                placeholder="List any current medications"
-                placeholderTextColor={C.textTertiary}
-                value={medications}
-                onChangeText={setMedications}
-                multiline
-                numberOfLines={3}
-              />
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(240).duration(400)}>
-            <Text style={styles.sectionTitle}>Emergency Contact</Text>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Contact Name</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Emergency contact full name"
-                placeholderTextColor={C.textTertiary}
-                value={emergencyName}
-                onChangeText={setEmergencyName}
-                autoCapitalize="words"
-              />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Contact Phone</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="+1 (555) 000-0000"
-                placeholderTextColor={C.textTertiary}
-                value={emergencyPhone}
-                onChangeText={setEmergencyPhone}
-                keyboardType="phone-pad"
-              />
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(320).duration(400)}>
-            <Text style={styles.sectionTitle}>Insurance (Optional)</Text>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Insurance Provider</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g., Blue Cross, Aetna"
-                placeholderTextColor={C.textTertiary}
-                value={insuranceProvider}
-                onChangeText={setInsuranceProvider}
-              />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Member ID</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Insurance member ID"
-                placeholderTextColor={C.textTertiary}
-                value={insuranceId}
-                onChangeText={setInsuranceId}
-              />
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(400).duration(400)}>
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setConsent(!consent);
-              }}
-              style={styles.consentRow}
-            >
-              <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
-                {consent && <MaterialIcons name="check" size={16} color="#fff" />}
-              </View>
-              <Text style={styles.consentText}>
-                I consent to the collection and processing of my personal health data for fertility assessment purposes. *
-              </Text>
-            </Pressable>
           </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -346,13 +297,6 @@ const styles = StyleSheet.create({
     color: C.textSecondary,
     lineHeight: 19,
   },
-  sectionTitle: {
-    fontFamily: "Manrope_700Bold",
-    fontSize: 16,
-    color: C.text,
-    marginBottom: 14,
-    marginTop: 8,
-  },
   fieldGroup: {
     marginBottom: 16,
   },
@@ -373,10 +317,40 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
   },
-  multilineInput: {
-    minHeight: 80,
-    textAlignVertical: "top",
-    paddingTop: 12,
+  rowFields: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  bmiCard: {
+    backgroundColor: C.surface,
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: "center",
+  },
+  bmiHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
+  },
+  bmiLabel: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 13,
+    color: C.textSecondary,
+  },
+  bmiValue: {
+    fontFamily: "Manrope_700Bold",
+    fontSize: 32,
+    color: C.text,
+  },
+  bmiCategory: {
+    fontFamily: "Manrope_500Medium",
+    fontSize: 13,
+    color: C.primaryLight,
+    marginTop: 4,
   },
   chipRow: {
     flexDirection: "row",
@@ -402,38 +376,6 @@ const styles = StyleSheet.create({
   },
   chipTextSelected: {
     color: C.primaryLight,
-  },
-  consentRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    backgroundColor: C.surface,
-    borderRadius: 10,
-    padding: 16,
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: C.textTertiary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2,
-  },
-  checkboxChecked: {
-    backgroundColor: C.primary,
-    borderColor: C.primary,
-  },
-  consentText: {
-    flex: 1,
-    fontFamily: "Manrope_400Regular",
-    fontSize: 13,
-    color: C.textSecondary,
-    lineHeight: 19,
   },
   footer: {
     position: "absolute",

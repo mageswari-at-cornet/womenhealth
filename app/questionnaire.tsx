@@ -145,7 +145,27 @@ export default function QuestionnaireScreen() {
     });
   };
 
+  const isStepValid = (() => {
+    switch (step) {
+      case 0:
+        return age !== "" && relationship !== "" && fertilityStatus !== "";
+      case 1:
+        return firstPeriodAge !== "" && cycleType !== "" && periodLength !== "";
+      case 2:
+        return painLocations.length > 0 && digestiveIssues !== null;
+      case 3:
+        return physicalSymptoms.length > 0;
+      case 4:
+        return familyConditions.length > 0;
+      case 5:
+        return insulinResistance !== null && hadUltrasound !== null && weightHistory !== "";
+      default:
+        return false;
+    }
+  })();
+
   const nextStep = useCallback(async () => {
+    if (!isStepValid) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (step < totalSteps - 1) {
       setStep(step + 1);
@@ -510,9 +530,11 @@ export default function QuestionnaireScreen() {
           </Pressable>
           <Pressable
             onPress={nextStep}
+            disabled={!isStepValid}
             style={({ pressed }) => [
               styles.nextBtn,
-              pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+              !isStepValid && styles.nextBtnDisabled,
+              pressed && isStepValid && { opacity: 0.85, transform: [{ scale: 0.98 }] },
             ]}
           >
             <Text style={styles.nextText}>{step === totalSteps - 1 ? "Review & Submit" : "Next Step"}</Text>
@@ -1006,6 +1028,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+  },
+  nextBtnDisabled: {
+    opacity: 0.4,
   },
   nextText: {
     fontFamily: "Manrope_600SemiBold",
