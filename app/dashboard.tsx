@@ -43,10 +43,10 @@ const CARDS = [
   {
     icon: "psychology" as const,
     title: "Diagnostic Results",
-    status: "Locked",
+    status: "View Analysis",
     completion: 0,
-    color: C.textTertiary,
-    route: null,
+    color: C.primaryLight,
+    route: "/diagnostics" as const,
   },
   {
     icon: "videocam" as const,
