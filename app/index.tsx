@@ -52,7 +52,7 @@ export default function WelcomeScreen() {
           </View>
           <View style={styles.decorDot} />
           <MaterialIcons
-            name="clinical-notes"
+            name="description"
             size={22}
             color={C.primaryLight}
             style={styles.decorIcon}

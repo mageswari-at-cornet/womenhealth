@@ -321,10 +321,10 @@ const CATEGORY_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
   Fertility: "favorite",
   Thyroid: "healing",
   "Rule Out": "search",
-  Monitoring: "monitor-heart",
+  Monitoring: "favorite",
   Metabolic: "science",
   General: "local-hospital",
-  Imaging: "radiology",
+  Imaging: "image-search",
 };
 
 export default function RecommendedTestsScreen() {

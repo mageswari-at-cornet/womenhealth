@@ -94,7 +94,7 @@ const SECTIONS: SectionDef[] = [
       {
         id: 4,
         category: "Health Monitoring Test",
-        icon: "monitor-heart",
+        icon: "favorite",
         color: C.success,
         tests: [
           { name: "CBC", purpose: "Complete blood count", unit: "", refRange: "See report" },
@@ -119,13 +119,13 @@ const SECTIONS: SectionDef[] = [
   },
   {
     section: "Radiology",
-    icon: "radiology",
+    icon: "image-search",
     sectionColor: C.info,
     categories: [
       {
         id: 1,
         category: "Ultrasound",
-        icon: "radiology",
+        icon: "image-search",
         color: C.info,
         tests: [
           { name: "Pelvic / Transvaginal US", purpose: "Ovarian morphology & cyst assessment", unit: "", refRange: "See report" },

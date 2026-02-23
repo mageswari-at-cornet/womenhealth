@@ -18,9 +18,9 @@ import Colors from "@/constants/colors";
 const C = Colors.dark;
 
 const MAPPING_STEPS = [
-  { icon: "vital-signs" as const, label: "Symptoms", desc: "Mapping 12 indicators..." },
+  { icon: "favorite-border" as const, label: "Symptoms", desc: "Mapping 12 indicators..." },
   { icon: "science" as const, label: "Lab Results", desc: "Synchronizing history..." },
-  { icon: "radiology" as const, label: "Radiology", desc: "Waiting..." },
+  { icon: "image-search" as const, label: "Radiology", desc: "Waiting..." },
   { icon: "assignment-turned-in" as const, label: "Diagnosis", desc: "Awaiting clinical logic..." },
 ];
 
@@ -33,7 +33,7 @@ const JOURNEY_STAGES = [
 
 const CARDS = [
   {
-    icon: "clinical-notes" as const,
+    icon: "fact-check" as const,
     title: "Symptoms Review",
     status: "Review & Confirm",
     color: C.success,

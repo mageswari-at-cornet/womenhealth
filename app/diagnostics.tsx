@@ -150,7 +150,7 @@ function buildDiagnostics(results: Record<string, string>, statuses: Record<stri
     },
     {
       title: "Metabolic Health",
-      icon: "monitor-heart",
+      icon: "favorite",
       color: C.success,
       likelihood: "",
       score: 0,
