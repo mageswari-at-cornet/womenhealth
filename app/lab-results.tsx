@@ -16,30 +16,97 @@ import Colors from "@/constants/colors";
 
 const C = Colors.dark;
 
-const LAB_TESTS = [
+const LAB_CATEGORIES = [
   {
-    category: "Hormonal",
+    category: "Hormonal Panel",
     icon: "biotech" as const,
     color: C.primaryLight,
-    title: "Hormonal Panel",
-    subtitle: "(Testosterone, LH, FSH)",
-    reason: "Indicated by reported irregular cycle, acne, and androgenic symptoms.",
+    description: "Evaluates reproductive hormone levels to identify imbalances linked to PCOS and endometriosis.",
+    tests: [
+      { name: "Testosterone (Total & Free)", purpose: "Detects androgen excess common in PCOS" },
+      { name: "LH (Luteinizing Hormone)", purpose: "Elevated LH:FSH ratio suggests PCOS" },
+      { name: "FSH (Follicle Stimulating Hormone)", purpose: "Assesses ovarian reserve and function" },
+      { name: "Estradiol (E2)", purpose: "Evaluates estrogen levels and ovarian activity" },
+      { name: "Progesterone", purpose: "Confirms ovulation and luteal phase function" },
+      { name: "DHEA-S", purpose: "Measures adrenal androgen production" },
+      { name: "Sex Hormone Binding Globulin (SHBG)", purpose: "Low levels associated with insulin resistance and PCOS" },
+      { name: "Anti-Müllerian Hormone (AMH)", purpose: "Assesses ovarian reserve and follicle count" },
+    ],
   },
   {
-    category: "Metabolic",
+    category: "Thyroid Function",
+    icon: "medical-services" as const,
+    color: "#F472B6",
+    description: "Thyroid disorders can mimic or worsen PCOS symptoms including irregular cycles and weight changes.",
+    tests: [
+      { name: "TSH (Thyroid Stimulating Hormone)", purpose: "Primary screening for thyroid dysfunction" },
+      { name: "Free T4 (Thyroxine)", purpose: "Evaluates active thyroid hormone levels" },
+      { name: "Free T3 (Triiodothyronine)", purpose: "Assesses thyroid hormone conversion" },
+      { name: "Thyroid Antibodies (TPO, TgAb)", purpose: "Detects autoimmune thyroid conditions" },
+    ],
+  },
+  {
+    category: "Metabolic & Insulin",
     icon: "monitor-heart" as const,
     color: C.warning,
-    title: "Metabolic Screen",
-    subtitle: "(HbA1c, Fasting Insulin)",
-    reason: "Indicated by weight fluctuation history and reported fatigue levels.",
+    description: "Assesses insulin resistance and metabolic health, which are closely linked to PCOS.",
+    tests: [
+      { name: "Fasting Insulin", purpose: "Detects hyperinsulinemia and insulin resistance" },
+      { name: "Fasting Glucose", purpose: "Screens for impaired glucose metabolism" },
+      { name: "HbA1c (Glycated Hemoglobin)", purpose: "Measures average blood sugar over 3 months" },
+      { name: "Oral Glucose Tolerance Test (OGTT)", purpose: "Evaluates glucose processing ability" },
+      { name: "HOMA-IR Index", purpose: "Calculated ratio to quantify insulin resistance" },
+    ],
   },
   {
-    category: "Imaging",
+    category: "Lipid Profile",
+    icon: "water-drop" as const,
+    color: "#38BDF8",
+    description: "Cardiovascular risk assessment, as PCOS patients have higher risk of dyslipidemia.",
+    tests: [
+      { name: "Total Cholesterol", purpose: "Overall cholesterol level assessment" },
+      { name: "LDL Cholesterol", purpose: "Evaluates 'bad' cholesterol levels" },
+      { name: "HDL Cholesterol", purpose: "Assesses 'good' cholesterol levels" },
+      { name: "Triglycerides", purpose: "Elevated levels common in insulin resistance" },
+    ],
+  },
+  {
+    category: "Inflammatory Markers",
+    icon: "local-fire-department" as const,
+    color: C.error,
+    description: "Chronic low-grade inflammation is associated with both PCOS and endometriosis.",
+    tests: [
+      { name: "C-Reactive Protein (CRP)", purpose: "General marker of systemic inflammation" },
+      { name: "ESR (Erythrocyte Sedimentation Rate)", purpose: "Non-specific inflammation indicator" },
+      { name: "CA-125", purpose: "Elevated in endometriosis and ovarian conditions" },
+      { name: "Interleukin-6 (IL-6)", purpose: "Pro-inflammatory cytokine linked to PCOS" },
+    ],
+  },
+  {
+    category: "Nutritional & Vitamins",
+    icon: "spa" as const,
+    color: C.success,
+    description: "Nutrient deficiencies can exacerbate hormonal imbalances and fertility issues.",
+    tests: [
+      { name: "Vitamin D (25-OH)", purpose: "Deficiency linked to PCOS severity and insulin resistance" },
+      { name: "Vitamin B12", purpose: "Important for energy and nervous system function" },
+      { name: "Ferritin / Iron Studies", purpose: "Assesses iron stores, especially with heavy periods" },
+      { name: "Folate", purpose: "Critical for reproductive health and fertility" },
+      { name: "Zinc", purpose: "Supports hormone production and immune function" },
+      { name: "Magnesium", purpose: "Important for insulin sensitivity and mood regulation" },
+    ],
+  },
+  {
+    category: "Imaging & Diagnostics",
     icon: "radiology" as const,
     color: C.info,
-    title: "Pelvic Ultrasound",
-    subtitle: "Internal transvaginal scan",
-    reason: "Recommended to assess ovarian morphology as no scan was recorded in the last 12 months.",
+    description: "Visual assessment of reproductive organs to evaluate structural abnormalities.",
+    tests: [
+      { name: "Pelvic Ultrasound (Transvaginal)", purpose: "Assesses ovarian morphology and cyst presence" },
+      { name: "Antral Follicle Count (AFC)", purpose: "Counts visible follicles to assess ovarian reserve" },
+      { name: "Endometrial Thickness", purpose: "Evaluates uterine lining for abnormalities" },
+      { name: "Saline Infusion Sonogram (SIS)", purpose: "Detailed uterine cavity assessment if indicated" },
+    ],
   },
 ];
 
@@ -47,6 +114,8 @@ export default function LabResultsScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const totalTests = LAB_CATEGORIES.reduce((sum, cat) => sum + cat.tests.length, 0);
 
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
@@ -72,30 +141,58 @@ export default function LabResultsScreen() {
           </Text>
         </Animated.View>
 
-        <Text style={styles.sectionTitle}>Suggested Laboratory Tests</Text>
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryNum}>{LAB_CATEGORIES.length}</Text>
+            <Text style={styles.summaryLabel}>Categories</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryNum}>{totalTests}</Text>
+            <Text style={styles.summaryLabel}>Total Tests</Text>
+          </View>
+        </View>
 
-        {LAB_TESTS.map((test, i) => (
-          <Animated.View key={test.title} entering={FadeInDown.delay(i * 100).duration(400)}>
-            <View style={styles.testCard}>
-              <View style={styles.testHeader}>
-                <View style={[styles.testIconBox, { backgroundColor: `${test.color}15` }]}>
-                  <MaterialIcons name={test.icon} size={24} color={test.color} />
+        {LAB_CATEGORIES.map((cat, catIdx) => (
+          <Animated.View key={cat.category} entering={FadeInDown.delay(catIdx * 80).duration(400)}>
+            <View style={styles.categoryCard}>
+              <View style={styles.categoryHeader}>
+                <View style={[styles.categoryIconBox, { backgroundColor: `${cat.color}15` }]}>
+                  <MaterialIcons name={cat.icon} size={24} color={cat.color} />
                 </View>
-                <View style={styles.testCategoryBadge}>
-                  <Text style={[styles.testCategoryText, { color: test.color }]}>{test.category}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.categoryTitle}>{cat.category}</Text>
+                  <Text style={styles.categoryCount}>{cat.tests.length} tests</Text>
+                </View>
+                <View style={[styles.categoryBadge, { backgroundColor: `${cat.color}15` }]}>
+                  <Text style={[styles.categoryBadgeText, { color: cat.color }]}>Recommended</Text>
                 </View>
               </View>
-              <Text style={styles.testTitle}>{test.title}</Text>
-              <Text style={styles.testSubtitle}>{test.subtitle}</Text>
-              <View style={styles.reasonRow}>
-                <MaterialIcons name="info" size={14} color={C.textTertiary} />
-                <Text style={styles.reasonText}>{test.reason}</Text>
+              <Text style={styles.categoryDesc}>{cat.description}</Text>
+
+              <View style={styles.testsContainer}>
+                {cat.tests.map((test, testIdx) => (
+                  <View
+                    key={test.name}
+                    style={[
+                      styles.testRow,
+                      testIdx < cat.tests.length - 1 && styles.testRowBorder,
+                    ]}
+                  >
+                    <View style={styles.testBullet}>
+                      <View style={[styles.testDot, { backgroundColor: cat.color }]} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.testName}>{test.name}</Text>
+                      <Text style={styles.testPurpose}>{test.purpose}</Text>
+                    </View>
+                  </View>
+                ))}
               </View>
             </View>
           </Animated.View>
         ))}
 
-        <Animated.View entering={FadeInDown.delay(400).duration(400)}>
+        <Animated.View entering={FadeInDown.delay(600).duration(400)}>
           <View style={styles.disclaimer}>
             <MaterialIcons name="gavel" size={16} color={C.textTertiary} />
             <Text style={styles.disclaimerText}>
@@ -167,71 +264,117 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: C.textSecondary,
     lineHeight: 21,
-    marginBottom: 28,
+    marginBottom: 20,
   },
-  sectionTitle: {
-    fontFamily: "Manrope_700Bold",
-    fontSize: 16,
-    color: C.text,
-    marginBottom: 16,
+  summaryRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 20,
   },
-  testCard: {
+  summaryCard: {
+    flex: 1,
     backgroundColor: C.surface,
-    borderRadius: 12,
-    padding: 18,
-    marginBottom: 12,
+    borderRadius: 10,
+    padding: 16,
+    alignItems: "center",
     borderWidth: 1,
     borderColor: C.border,
   },
-  testHeader: {
+  summaryNum: {
+    fontFamily: "Manrope_800ExtraBold",
+    fontSize: 28,
+    color: C.primaryLight,
+  },
+  summaryLabel: {
+    fontFamily: "Manrope_500Medium",
+    fontSize: 13,
+    color: C.textTertiary,
+    marginTop: 4,
+  },
+  categoryCard: {
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    padding: 18,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  categoryHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 14,
+    gap: 12,
+    marginBottom: 10,
   },
-  testIconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+  categoryIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },
-  testCategoryBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: C.surfaceHighlight,
-  },
-  testCategoryText: {
-    fontFamily: "Manrope_600SemiBold",
-    fontSize: 12,
-  },
-  testTitle: {
+  categoryTitle: {
     fontFamily: "Manrope_700Bold",
-    fontSize: 17,
+    fontSize: 16,
     color: C.text,
-    marginBottom: 2,
   },
-  testSubtitle: {
-    fontFamily: "Manrope_400Regular",
-    fontSize: 13,
-    color: C.textSecondary,
-    marginBottom: 12,
-  },
-  reasonRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    backgroundColor: C.surfaceHighlight,
-    borderRadius: 6,
-    padding: 10,
-  },
-  reasonText: {
+  categoryCount: {
     fontFamily: "Manrope_400Regular",
     fontSize: 12,
     color: C.textTertiary,
-    flex: 1,
-    lineHeight: 18,
+    marginTop: 2,
+  },
+  categoryBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  categoryBadgeText: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 11,
+  },
+  categoryDesc: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 13,
+    color: C.textSecondary,
+    lineHeight: 19,
+    marginBottom: 14,
+  },
+  testsContainer: {
+    backgroundColor: C.surfaceHighlight,
+    borderRadius: 8,
+    overflow: "hidden",
+  },
+  testRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    padding: 12,
+    gap: 10,
+  },
+  testRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  testBullet: {
+    width: 20,
+    paddingTop: 5,
+    alignItems: "center",
+  },
+  testDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  testName: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 14,
+    color: C.text,
+  },
+  testPurpose: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 12,
+    color: C.textTertiary,
+    marginTop: 2,
+    lineHeight: 17,
   },
   disclaimer: {
     flexDirection: "row",
@@ -240,7 +383,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surfaceElevated,
     borderRadius: 8,
     padding: 14,
-    marginTop: 8,
+    marginTop: 4,
     borderWidth: 1,
     borderColor: C.border,
   },
