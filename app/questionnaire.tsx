@@ -168,7 +168,7 @@ export default function QuestionnaireScreen() {
         weightHistory,
       };
       await AsyncStorage.setItem("questionnaire", JSON.stringify(data));
-      router.push("/processing");
+      router.push("/dashboard");
     }
   }, [step, age, relationship, fertilityStatus, firstPeriodAge, cycleType, periodLength, flowLevel, painLevel, painLocations, digestiveIssues, physicalSymptoms, familyConditions, insulinResistance, hadUltrasound, weightHistory]);
 

@@ -177,11 +177,11 @@ export default function SymptomsScreen() {
           <Pressable
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.push("/lab-results");
+              router.push("/registration");
             }}
             style={({ pressed }) => [styles.footerNext, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
           >
-            <Text style={styles.footerNextText}>Lab Results</Text>
+            <Text style={styles.footerNextText}>Register</Text>
             <MaterialIcons name="arrow-forward" size={20} color="#fff" />
           </Pressable>
         </View>
