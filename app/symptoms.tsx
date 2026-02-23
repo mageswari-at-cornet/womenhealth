@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   Platform,
-  Switch,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -18,50 +17,63 @@ import Colors from "@/constants/colors";
 
 const C = Colors.dark;
 
-interface SymptomToggle {
+interface SymptomItem {
   id: string;
   label: string;
   desc: string;
-  enabled: boolean;
+  checked: boolean;
   severity?: number;
-  linked: boolean;
 }
 
-const DEFAULT_SYMPTOMS: SymptomToggle[] = [
-  { id: "irregular", label: "Irregular Periods", desc: "Cycles longer than 35 days", enabled: true, linked: true },
-  { id: "painful", label: "Painful Periods", desc: "Severity of cramps during cycle", enabled: true, severity: 7, linked: true },
-  { id: "acne", label: "Acne", desc: "Persistent or adult-onset acne", enabled: true, linked: true },
-  { id: "facial_hair", label: "Facial Hair Growth", desc: "Excessive growth (Hirsutism)", enabled: true, linked: true },
-  { id: "weight", label: "Weight Gain", desc: "Unexplained or difficult to manage", enabled: true, linked: true },
-  { id: "hair_thin", label: "Hair Thinning", desc: "Scalp hair loss or thinning", enabled: true, linked: true },
-  { id: "anxiety", label: "Anxiety & Stress", desc: "General levels of emotional strain", enabled: false, severity: 5, linked: true },
-  { id: "mood", label: "Mood Swings", desc: "Sudden changes in emotional state", enabled: false, linked: true },
-  { id: "pigment", label: "Skin Pigmentation", desc: "Darkening of skin patches", enabled: false, linked: true },
+const DEFAULT_SYMPTOMS: SymptomItem[] = [
+  { id: "irregular", label: "Irregular Periods", desc: "Cycles longer than 35 days or unpredictable", checked: false },
+  { id: "painful", label: "Painful Periods", desc: "Moderate to severe cramps during cycle", checked: false, severity: 0 },
+  { id: "acne", label: "Acne", desc: "Persistent or adult-onset acne", checked: false },
+  { id: "facial_hair", label: "Facial Hair Growth", desc: "Excessive growth (Hirsutism)", checked: false },
+  { id: "weight", label: "Unexplained Weight Gain", desc: "Difficulty losing or managing weight", checked: false },
+  { id: "hair_thin", label: "Hair Thinning", desc: "Scalp hair loss or thinning", checked: false },
+  { id: "fatigue", label: "Chronic Fatigue", desc: "Persistent tiredness unrelated to sleep", checked: false },
+  { id: "skin_darkening", label: "Skin Darkening", desc: "Dark patches on neck, groin, or underarms", checked: false },
+  { id: "mood", label: "Mood Swings", desc: "Sudden changes in emotional state", checked: false },
+  { id: "headaches", label: "Headaches / Migraines", desc: "Recurring headaches around menstruation", checked: false },
+  { id: "bloating", label: "Bloating / Digestive Issues", desc: "Abdominal bloating or GI discomfort", checked: false },
+  { id: "anxiety", label: "Anxiety & Stress", desc: "General levels of emotional strain", checked: false },
 ];
 
 export default function SymptomsScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const scrollRef = useRef<ScrollView>(null);
 
-  const [symptoms, setSymptoms] = useState<SymptomToggle[]>(DEFAULT_SYMPTOMS);
+  const [symptoms, setSymptoms] = useState<SymptomItem[]>(DEFAULT_SYMPTOMS);
 
   useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+
     (async () => {
       const raw = await AsyncStorage.getItem("questionnaire");
       if (raw) {
         const data = JSON.parse(raw);
-        const ps = data.physicalSymptoms || [];
+        const ps: string[] = data.physicalSymptoms || [];
+        const painLocs: string[] = data.painLocations || [];
+        const digestive: string[] = data.digestiveIssues || [];
+
         setSymptoms((prev) =>
           prev.map((s) => {
-            if (s.id === "irregular" && data.cycleType === "Irregular") return { ...s, enabled: true };
-            if (s.id === "painful") return { ...s, severity: data.painLevel || 7, enabled: data.painLevel > 3 };
-            if (s.id === "acne") return { ...s, enabled: ps.includes("acne") };
-            if (s.id === "facial_hair") return { ...s, enabled: ps.includes("hirsutism") };
-            if (s.id === "weight") return { ...s, enabled: ps.includes("weight") };
-            if (s.id === "hair_thin") return { ...s, enabled: ps.includes("hair") };
-            if (s.id === "mood") return { ...s, enabled: ps.includes("mood_swings") };
-            if (s.id === "pigment") return { ...s, enabled: ps.includes("skin_darkening") };
+            if (s.id === "irregular" && data.cycleType === "Irregular") return { ...s, checked: true };
+            if (s.id === "irregular" && data.cycleType === "Long") return { ...s, checked: true };
+            if (s.id === "painful" && data.painLevel > 3) return { ...s, checked: true, severity: data.painLevel };
+            if (s.id === "acne" && ps.includes("acne")) return { ...s, checked: true };
+            if (s.id === "facial_hair" && ps.includes("hirsutism")) return { ...s, checked: true };
+            if (s.id === "weight" && ps.includes("weight")) return { ...s, checked: true };
+            if (s.id === "hair_thin" && ps.includes("hair")) return { ...s, checked: true };
+            if (s.id === "fatigue" && ps.includes("fatigue")) return { ...s, checked: true };
+            if (s.id === "skin_darkening" && ps.includes("skin_darkening")) return { ...s, checked: true };
+            if (s.id === "mood" && ps.includes("mood_swings")) return { ...s, checked: true };
+            if (s.id === "headaches" && ps.includes("headaches")) return { ...s, checked: true };
+            if (s.id === "bloating" && digestive.length > 0) return { ...s, checked: true };
+            if (s.id === "anxiety" && painLocs.length > 2) return { ...s, checked: true };
             return s;
           })
         );
@@ -69,16 +81,9 @@ export default function SymptomsScreen() {
     })();
   }, []);
 
-  const toggleSymptom = (id: string) => {
-    Haptics.selectionAsync();
-    setSymptoms((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s))
-    );
-  };
-
-  const enabledCount = symptoms.filter((s) => s.enabled).length;
-  const pcosScore = Math.min(95, Math.round(40 + enabledCount * 6.5));
-  const endoScore = Math.max(5, Math.round(35 - enabledCount * 3));
+  const checkedCount = symptoms.filter((s) => s.checked).length;
+  const pcosScore = Math.min(95, Math.round(40 + checkedCount * 5));
+  const endoScore = Math.max(5, Math.round(35 - checkedCount * 2.5));
 
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
@@ -91,32 +96,30 @@ export default function SymptomsScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingBottom: bottomPad + 100, paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.infoBanner}>
           <MaterialIcons name="info" size={18} color={C.info} />
           <Text style={styles.infoText}>
-            Data below has been pre-populated from your questionnaire. Please review and adjust any values that have changed.
+            Symptoms below have been automatically checked based on your questionnaire answers. Review and confirm.
           </Text>
         </View>
 
+        <View style={styles.countRow}>
+          <Text style={styles.countText}>{checkedCount} of {symptoms.length} symptoms identified</Text>
+        </View>
+
         {symptoms.map((sym, i) => (
-          <Animated.View key={sym.id} entering={FadeInDown.delay(i * 50).duration(300)}>
-            <View style={styles.symptomRow}>
+          <Animated.View key={sym.id} entering={FadeInDown.delay(i * 40).duration(300)}>
+            <View style={[styles.symptomRow, sym.checked && styles.symptomRowActive]}>
               <View style={{ flex: 1 }}>
-                <View style={styles.symptomHeader}>
-                  <Text style={styles.symptomLabel}>{sym.label}</Text>
-                  {sym.linked && (
-                    <View style={styles.linkedBadge}>
-                      <MaterialIcons name="link" size={12} color={C.primaryLight} />
-                      <Text style={styles.linkedText}>Mapped from Questionnaire</Text>
-                    </View>
-                  )}
-                </View>
+                <Text style={styles.symptomLabel}>{sym.label}</Text>
                 <Text style={styles.symptomDesc}>{sym.desc}</Text>
-                {sym.severity !== undefined && sym.enabled && (
+                {sym.severity !== undefined && sym.severity > 0 && sym.checked && (
                   <View style={styles.severityRow}>
+                    <Text style={styles.severityLabel}>Severity</Text>
                     <Text style={styles.severityValue}>{sym.severity}/10</Text>
                     <View style={styles.severityBar}>
                       <View style={[styles.severityFill, { width: `${sym.severity * 10}%` }]} />
@@ -124,12 +127,11 @@ export default function SymptomsScreen() {
                   </View>
                 )}
               </View>
-              <Switch
-                value={sym.enabled}
-                onValueChange={() => toggleSymptom(sym.id)}
-                trackColor={{ false: C.surfaceHighlight, true: C.primaryDim }}
-                thumbColor={sym.enabled ? C.primaryLight : C.textTertiary}
-              />
+              <View style={[styles.checkbox, sym.checked && styles.checkboxChecked]}>
+                {sym.checked && (
+                  <MaterialIcons name="check" size={16} color="#fff" />
+                )}
+              </View>
             </View>
           </Animated.View>
         ))}
@@ -216,7 +218,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.infoDim,
     borderRadius: 8,
     padding: 14,
-    marginBottom: 20,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: "rgba(59, 130, 246, 0.2)",
   },
@@ -226,6 +228,14 @@ const styles = StyleSheet.create({
     color: C.textSecondary,
     flex: 1,
     lineHeight: 19,
+  },
+  countRow: {
+    marginBottom: 12,
+  },
+  countText: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 14,
+    color: C.textSecondary,
   },
   symptomRow: {
     flexDirection: "row",
@@ -238,40 +248,35 @@ const styles = StyleSheet.create({
     borderColor: C.border,
     gap: 12,
   },
-  symptomHeader: {
-    gap: 6,
-    marginBottom: 2,
+  symptomRowActive: {
+    borderColor: C.primaryBorder,
+    backgroundColor: C.primaryDim,
   },
   symptomLabel: {
     fontFamily: "Manrope_600SemiBold",
     fontSize: 15,
     color: C.text,
-  },
-  linkedBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  linkedText: {
-    fontFamily: "Manrope_400Regular",
-    fontSize: 11,
-    color: C.primaryLight,
+    marginBottom: 2,
   },
   symptomDesc: {
     fontFamily: "Manrope_400Regular",
     fontSize: 12,
     color: C.textTertiary,
-    marginTop: 2,
   },
   severityRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     marginTop: 8,
+  },
+  severityLabel: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 11,
+    color: C.textTertiary,
   },
   severityValue: {
     fontFamily: "Manrope_700Bold",
-    fontSize: 14,
+    fontSize: 13,
     color: C.warning,
   },
   severityBar: {
@@ -284,6 +289,19 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: C.warning,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: C.textTertiary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxChecked: {
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   likelihoodSection: {
     marginTop: 24,

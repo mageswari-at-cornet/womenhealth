@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -174,11 +174,13 @@ export default function DiagnosticsScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const scrollRef = useRef<ScrollView>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticArea[]>([]);
   const [totalFindings, setTotalFindings] = useState(0);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
 
   useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
     (async () => {
       const resultsRaw = await AsyncStorage.getItem("labResults");
       const statusesRaw = await AsyncStorage.getItem("labStatuses");
@@ -215,6 +217,7 @@ export default function DiagnosticsScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingBottom: bottomPad + 110, paddingHorizontal: 20 }}
         showsVerticalScrollIndicator={false}
       >
