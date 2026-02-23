@@ -52,7 +52,7 @@ export default function LabResultsScreen() {
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Lab Recommendations</Text>
         <View style={{ width: 40 }} />
@@ -106,28 +106,25 @@ export default function LabResultsScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: bottomPad + 12 }]}>
-        <Pressable
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            router.push("/appointment");
-          }}
-          style={({ pressed }) => [
-            styles.bookBtn,
-            pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-          ]}
-        >
-          <MaterialIcons name="calendar-month" size={20} color="#fff" />
-          <Text style={styles.bookText}>Book Lab Tests</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            Haptics.selectionAsync();
-            router.back();
-          }}
-          style={styles.saveBtn}
-        >
-          <Text style={styles.saveText}>Save for Later</Text>
-        </Pressable>
+        <View style={styles.footerButtons}>
+          <Pressable
+            onPress={() => router.back()}
+            style={({ pressed }) => [styles.footerBack, pressed && { opacity: 0.7 }]}
+          >
+            <Feather name="arrow-left" size={18} color={C.textSecondary} />
+            <Text style={styles.footerBackText}>Back</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              router.push("/appointment");
+            }}
+            style={({ pressed }) => [styles.footerNext, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
+          >
+            <MaterialIcons name="calendar-month" size={20} color="#fff" />
+            <Text style={styles.footerNextText}>Book Appointment</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -264,9 +261,29 @@ const styles = StyleSheet.create({
     backgroundColor: C.background,
     borderTopWidth: 1,
     borderTopColor: C.border,
-    gap: 8,
   },
-  bookBtn: {
+  footerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  footerBack: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: C.border,
+  },
+  footerBackText: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.textSecondary,
+  },
+  footerNext: {
+    flex: 1,
     backgroundColor: C.primary,
     borderRadius: 12,
     paddingVertical: 16,
@@ -275,18 +292,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  bookText: {
+  footerNextText: {
     fontFamily: "Manrope_600SemiBold",
     fontSize: 16,
     color: "#fff",
-  },
-  saveBtn: {
-    paddingVertical: 10,
-    alignItems: "center",
-  },
-  saveText: {
-    fontFamily: "Manrope_500Medium",
-    fontSize: 14,
-    color: C.textSecondary,
   },
 });

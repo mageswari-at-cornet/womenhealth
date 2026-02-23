@@ -55,10 +55,6 @@ export default function SymptomsScreen() {
           prev.map((s) => {
             if (s.id === "irregular" && data.cycleType === "Irregular") return { ...s, enabled: true };
             if (s.id === "painful") return { ...s, severity: data.painLevel || 7, enabled: data.painLevel > 3 };
-            if (s.id === "acne") return { ...s, enabled: data.physicalSymptoms?.includes("acne") ?? s.enabled };
-            if (s.id === "facial_hair") return { ...s, enabled: data.physicalSymptoms?.includes("hirsutism") ?? s.enabled };
-            if (s.id === "weight") return { ...s, enabled: data.physicalSymptoms?.includes("weight") ?? s.enabled };
-            if (s.id === "hair_thin") return { ...s, enabled: data.physicalSymptoms?.includes("hair") ?? s.enabled };
             return s;
           })
         );
@@ -81,7 +77,7 @@ export default function SymptomsScreen() {
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Symptoms Review</Text>
         <View style={{ width: 40 }} />
@@ -161,18 +157,25 @@ export default function SymptomsScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: bottomPad + 12 }]}>
-        <Pressable
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            router.back();
-          }}
-          style={({ pressed }) => [
-            styles.confirmBtn,
-            pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-          ]}
-        >
-          <Text style={styles.confirmText}>Confirm Clinical Mapping</Text>
-        </Pressable>
+        <View style={styles.footerButtons}>
+          <Pressable
+            onPress={() => router.back()}
+            style={({ pressed }) => [styles.footerBack, pressed && { opacity: 0.7 }]}
+          >
+            <Feather name="arrow-left" size={18} color={C.textSecondary} />
+            <Text style={styles.footerBackText}>Back</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              router.push("/lab-results");
+            }}
+            style={({ pressed }) => [styles.footerNext, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
+          >
+            <Text style={styles.footerNextText}>Lab Results</Text>
+            <MaterialIcons name="arrow-forward" size={20} color="#fff" />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -327,13 +330,37 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: C.border,
   },
-  confirmBtn: {
+  footerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  footerBack: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: C.border,
+  },
+  footerBackText: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.textSecondary,
+  },
+  footerNext: {
+    flex: 1,
     backgroundColor: C.primary,
     borderRadius: 12,
     paddingVertical: 16,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
-  confirmText: {
+  footerNextText: {
     fontFamily: "Manrope_600SemiBold",
     fontSize: 16,
     color: "#fff",

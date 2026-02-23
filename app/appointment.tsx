@@ -47,7 +47,7 @@ export default function AppointmentScreen() {
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Tele-consultation</Text>
         <View style={{ width: 40 }} />
@@ -162,23 +162,32 @@ export default function AppointmentScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: bottomPad + 12 }]}>
-        <Pressable
-          onPress={() => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            router.replace("/dashboard");
-          }}
-          disabled={!selectedTime}
-          style={({ pressed }) => [
-            styles.confirmBtn,
-            !selectedTime && styles.confirmBtnDisabled,
-            pressed && selectedTime ? { opacity: 0.85, transform: [{ scale: 0.98 }] } : {},
-          ]}
-        >
-          <MaterialIcons name="event-available" size={20} color={!selectedTime ? C.textTertiary : "#fff"} />
-          <Text style={[styles.confirmText, !selectedTime && styles.confirmTextDisabled]}>
-            Confirm Appointment
-          </Text>
-        </Pressable>
+        <View style={styles.footerButtons}>
+          <Pressable
+            onPress={() => router.back()}
+            style={({ pressed }) => [styles.footerBack, pressed && { opacity: 0.7 }]}
+          >
+            <Feather name="arrow-left" size={18} color={C.textSecondary} />
+            <Text style={styles.footerBackText}>Back</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              router.replace("/dashboard");
+            }}
+            disabled={!selectedTime}
+            style={({ pressed }) => [
+              styles.footerNext,
+              !selectedTime && styles.footerNextDisabled,
+              pressed && selectedTime ? { opacity: 0.85, transform: [{ scale: 0.98 }] } : {},
+            ]}
+          >
+            <MaterialIcons name="event-available" size={20} color={!selectedTime ? C.textTertiary : "#fff"} />
+            <Text style={[styles.footerNextText, !selectedTime && styles.footerNextTextDisabled]}>
+              Confirm Appointment
+            </Text>
+          </Pressable>
+        </View>
         <Text style={styles.noteText}>
           A secure video link will be sent to the patient 15 mins prior.
         </Text>
@@ -391,7 +400,28 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: C.border,
   },
-  confirmBtn: {
+  footerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  footerBack: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: C.border,
+  },
+  footerBackText: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.textSecondary,
+  },
+  footerNext: {
+    flex: 1,
     backgroundColor: C.primary,
     borderRadius: 12,
     paddingVertical: 16,
@@ -400,15 +430,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  confirmBtnDisabled: {
+  footerNextDisabled: {
     backgroundColor: C.surfaceHighlight,
   },
-  confirmText: {
+  footerNextText: {
     fontFamily: "Manrope_600SemiBold",
     fontSize: 16,
     color: "#fff",
   },
-  confirmTextDisabled: {
+  footerNextTextDisabled: {
     color: C.textTertiary,
   },
   noteText: {

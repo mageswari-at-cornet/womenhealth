@@ -9,15 +9,23 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { MaterialIcons, Feather } from "@expo/vector-icons";
-import Animated, { FadeIn, SlideInRight, SlideOutLeft } from "react-native-reanimated";
+import { MaterialIcons, Feather, Ionicons } from "@expo/vector-icons";
+import Animated, { FadeIn } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Colors from "@/constants/colors";
 
 const C = Colors.dark;
 
-const AGE_OPTIONS = ["< 10", "11", "12", "13", "14", "15+"];
+const AGE_OPTIONS = ["Under 18", "18-24", "25-34", "35-44", "45+"];
+const FERTILITY_OPTIONS = [
+  { label: "Never been pregnant", sub: "" },
+  { label: "Currently trying to conceive", sub: "" },
+  { label: "Diagnosed with fertility issues", sub: "e.g. PCOS, Endometriosis" },
+  { label: "Previously pregnant", sub: "" },
+];
+
+const FIRST_PERIOD_AGE = ["< 10", "11", "12", "13", "14", "15+"];
 const CYCLE_OPTIONS = [
   { label: "Regular", desc: "Cycles occur every 21-35 days" },
   { label: "Short", desc: "Cycles occur in less than 21 days" },
@@ -30,6 +38,7 @@ const PERIOD_LENGTH = [
   { label: "Long", sub: "(6-8 days)" },
 ];
 const FLOW_LEVELS = ["Very Light", "Light", "Moderate", "Heavy", "Very Heavy"];
+
 const PAIN_LOCATIONS = [
   "Lower Abdomen",
   "Lower Back",
@@ -37,18 +46,14 @@ const PAIN_LOCATIONS = [
   "Legs/Thighs",
   "Other locations",
 ];
-const PHYSICAL_SYMPTOMS = [
-  { id: "acne", label: "Persistent Acne", desc: "Cystic or hormonal breakouts", icon: "face" as const },
-  { id: "hirsutism", label: "Hirsutism", desc: "Excessive facial or body hair", icon: "content-cut" as const },
-  { id: "weight", label: "Weight Changes", desc: "Unexplained weight gain", icon: "monitoring" as const },
-  { id: "hair", label: "Hair Thinning", desc: "Noticeable scalp hair loss", icon: "person-off" as const },
-];
+
 const WEIGHT_OPTIONS = [
   { label: "Consistent weight gain recently", icon: "trending-up" as const },
   { label: "Relatively stable weight", icon: "remove" as const },
   { label: "Frequent fluctuations", icon: "unfold-more" as const },
 ];
-const FAMILY_CONDITIONS = ["PCOS", "Type 2 Diabetes", "Thyroid Disorders", "Endometriosis", "Infertility"];
+
+const STEP_TITLES = ["Basic Information", "Cycle Information", "Pain & Symptoms", "Clinical History"];
 
 export default function QuestionnaireScreen() {
   const insets = useSafeAreaInsets();
@@ -56,18 +61,23 @@ export default function QuestionnaireScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   const [step, setStep] = useState(0);
+
+  const [age, setAge] = useState("");
+  const [relationship, setRelationship] = useState("");
+  const [fertilityStatus, setFertilityStatus] = useState("");
+
   const [firstPeriodAge, setFirstPeriodAge] = useState("");
   const [cycleType, setCycleType] = useState("");
   const [periodLength, setPeriodLength] = useState("");
   const [flowLevel, setFlowLevel] = useState("Moderate");
+
   const [painLevel, setPainLevel] = useState(5);
   const [painLocations, setPainLocations] = useState<string[]>([]);
   const [digestiveIssues, setDigestiveIssues] = useState<string | null>(null);
-  const [physicalSymptoms, setPhysicalSymptoms] = useState<string[]>([]);
+
   const [insulinResistance, setInsulinResistance] = useState<string | null>(null);
   const [hadUltrasound, setHadUltrasound] = useState<string | null>(null);
   const [weightHistory, setWeightHistory] = useState("");
-  const [familyConditions, setFamilyConditions] = useState<string[]>([]);
 
   const togglePainLocation = (loc: string) => {
     Haptics.selectionAsync();
@@ -76,26 +86,17 @@ export default function QuestionnaireScreen() {
     );
   };
 
-  const togglePhysicalSymptom = (id: string) => {
-    Haptics.selectionAsync();
-    setPhysicalSymptoms((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    );
-  };
-
-  const toggleFamilyCondition = (cond: string) => {
-    Haptics.selectionAsync();
-    setFamilyConditions((prev) =>
-      prev.includes(cond) ? prev.filter((c) => c !== cond) : [...prev, cond]
-    );
-  };
+  const totalSteps = 4;
 
   const nextStep = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (step < 2) {
+    if (step < totalSteps - 1) {
       setStep(step + 1);
     } else {
       const data = {
+        age,
+        relationship,
+        fertilityStatus,
         firstPeriodAge,
         cycleType,
         periodLength,
@@ -103,16 +104,14 @@ export default function QuestionnaireScreen() {
         painLevel,
         painLocations,
         digestiveIssues,
-        physicalSymptoms,
         insulinResistance,
         hadUltrasound,
         weightHistory,
-        familyConditions,
       };
       await AsyncStorage.setItem("questionnaire", JSON.stringify(data));
       router.push("/processing");
     }
-  }, [step, firstPeriodAge, cycleType, periodLength, flowLevel, painLevel, painLocations, digestiveIssues, physicalSymptoms, insulinResistance, hadUltrasound, weightHistory, familyConditions]);
+  }, [step, age, relationship, fertilityStatus, firstPeriodAge, cycleType, periodLength, flowLevel, painLevel, painLocations, digestiveIssues, insulinResistance, hadUltrasound, weightHistory]);
 
   const prevStep = () => {
     Haptics.selectionAsync();
@@ -120,29 +119,80 @@ export default function QuestionnaireScreen() {
     else router.back();
   };
 
+  const progressPercent = Math.round(((step + 1) / totalSteps) * 100);
+
   const renderStep0 = () => (
     <Animated.View key="step0" entering={FadeIn.duration(300)}>
-      <Text style={styles.sectionTitle}>Tell us about your cycles</Text>
-      <Text style={styles.sectionDesc}>
-        This helps our medical team understand your hormonal health and fertility window.
-      </Text>
-
-      <Text style={styles.questionLabel}>At what age did you get your first period?</Text>
+      <Text style={styles.questionTitle}>What is your age?</Text>
       <View style={styles.chipRow}>
-        {AGE_OPTIONS.map((age) => (
+        {AGE_OPTIONS.map((a) => (
           <Pressable
-            key={age}
-            onPress={() => { Haptics.selectionAsync(); setFirstPeriodAge(age); }}
-            style={[styles.chip, firstPeriodAge === age && styles.chipSelected]}
+            key={a}
+            onPress={() => { Haptics.selectionAsync(); setAge(a); }}
+            style={[styles.chip, age === a && styles.chipSelected]}
           >
-            <Text style={[styles.chipText, firstPeriodAge === age && styles.chipTextSelected]}>
-              {age}
-            </Text>
+            <Text style={[styles.chipText, age === a && styles.chipTextSelected]}>{a}</Text>
           </Pressable>
         ))}
       </View>
 
-      <Text style={styles.questionLabel}>How would you describe your menstrual cycle overall?</Text>
+      <Text style={styles.questionTitle}>What is your current relationship status?</Text>
+      <View style={styles.relationRow}>
+        <Pressable
+          onPress={() => { Haptics.selectionAsync(); setRelationship("Single"); }}
+          style={[styles.relationCard, relationship === "Single" && styles.relationCardSelected]}
+        >
+          <View style={[styles.relationIconBox, relationship === "Single" && styles.relationIconBoxSelected]}>
+            <Ionicons name="person" size={28} color={relationship === "Single" ? C.primaryLight : C.textSecondary} />
+          </View>
+          <Text style={[styles.relationLabel, relationship === "Single" && styles.relationLabelSelected]}>Single</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => { Haptics.selectionAsync(); setRelationship("Married"); }}
+          style={[styles.relationCard, relationship === "Married" && styles.relationCardSelected]}
+        >
+          <View style={[styles.relationIconBox, relationship === "Married" && styles.relationIconBoxSelected]}>
+            <Ionicons name="heart" size={28} color={relationship === "Married" ? C.primaryLight : C.textSecondary} />
+          </View>
+          <Text style={[styles.relationLabel, relationship === "Married" && styles.relationLabelSelected]}>Married</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.questionTitle}>What best describes your pregnancy and fertility status?</Text>
+      {FERTILITY_OPTIONS.map((opt) => (
+        <Pressable
+          key={opt.label}
+          onPress={() => { Haptics.selectionAsync(); setFertilityStatus(opt.label); }}
+          style={[styles.radioCard, fertilityStatus === opt.label && styles.radioCardSelected]}
+        >
+          <View style={[styles.radioCircle, fertilityStatus === opt.label && styles.radioCircleSelected]}>
+            {fertilityStatus === opt.label && <View style={styles.radioInner} />}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.radioLabel, fertilityStatus === opt.label && styles.radioLabelSelected]}>{opt.label}</Text>
+            {!!opt.sub && <Text style={styles.radioSub}>{opt.sub}</Text>}
+          </View>
+        </Pressable>
+      ))}
+    </Animated.View>
+  );
+
+  const renderStep1 = () => (
+    <Animated.View key="step1" entering={FadeIn.duration(300)}>
+      <Text style={styles.questionTitle}>At what age did you get your first period?</Text>
+      <View style={styles.chipRow}>
+        {FIRST_PERIOD_AGE.map((a) => (
+          <Pressable
+            key={a}
+            onPress={() => { Haptics.selectionAsync(); setFirstPeriodAge(a); }}
+            style={[styles.chip, firstPeriodAge === a && styles.chipSelected]}
+          >
+            <Text style={[styles.chipText, firstPeriodAge === a && styles.chipTextSelected]}>{a}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={styles.questionTitle}>How would you describe your menstrual cycle overall?</Text>
       {CYCLE_OPTIONS.map((opt) => (
         <Pressable
           key={opt.label}
@@ -151,19 +201,15 @@ export default function QuestionnaireScreen() {
         >
           <View style={styles.optionCardContent}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.optionLabel, cycleType === opt.label && styles.optionLabelSelected]}>
-                {opt.label}
-              </Text>
+              <Text style={[styles.optionLabel, cycleType === opt.label && styles.optionLabelSelected]}>{opt.label}</Text>
               <Text style={styles.optionDesc}>{opt.desc}</Text>
             </View>
-            {cycleType === opt.label && (
-              <MaterialIcons name="check-circle" size={22} color={C.primary} />
-            )}
+            {cycleType === opt.label && <MaterialIcons name="check-circle" size={22} color={C.primary} />}
           </View>
         </Pressable>
       ))}
 
-      <Text style={styles.questionLabel}>How would you describe your period length?</Text>
+      <Text style={styles.questionTitle}>How would you describe your period length?</Text>
       <View style={styles.chipRow}>
         {PERIOD_LENGTH.map((pl) => (
           <Pressable
@@ -171,17 +217,13 @@ export default function QuestionnaireScreen() {
             onPress={() => { Haptics.selectionAsync(); setPeriodLength(pl.label); }}
             style={[styles.periodChip, periodLength === pl.label && styles.chipSelected]}
           >
-            <Text style={[styles.chipText, periodLength === pl.label && styles.chipTextSelected]}>
-              {pl.label}
-            </Text>
-            <Text style={[styles.chipSubtext, periodLength === pl.label && { color: "rgba(255,255,255,0.7)" }]}>
-              {pl.sub}
-            </Text>
+            <Text style={[styles.chipText, periodLength === pl.label && styles.chipTextSelected]}>{pl.label}</Text>
+            <Text style={[styles.chipSubtext, periodLength === pl.label && { color: "rgba(255,255,255,0.7)" }]}>{pl.sub}</Text>
           </Pressable>
         ))}
       </View>
 
-      <Text style={styles.questionLabel}>How would you describe your menstrual flow?</Text>
+      <Text style={styles.questionTitle}>How would you describe your menstrual flow?</Text>
       <View style={styles.flowContainer}>
         <Text style={styles.flowLabel}>{flowLevel.toUpperCase()}</Text>
         <View style={styles.flowRow}>
@@ -191,9 +233,7 @@ export default function QuestionnaireScreen() {
               onPress={() => { Haptics.selectionAsync(); setFlowLevel(fl); }}
               style={[styles.flowDot, flowLevel === fl && styles.flowDotActive]}
             >
-              <Text style={[styles.flowDotText, flowLevel === fl && styles.flowDotTextActive]}>
-                {fl}
-              </Text>
+              <Text style={[styles.flowDotText, flowLevel === fl && styles.flowDotTextActive]}>{fl}</Text>
             </Pressable>
           ))}
         </View>
@@ -201,14 +241,9 @@ export default function QuestionnaireScreen() {
     </Animated.View>
   );
 
-  const renderStep1 = () => (
-    <Animated.View key="step1" entering={FadeIn.duration(300)}>
-      <Text style={styles.sectionTitle}>Pain & Symptoms</Text>
-      <Text style={styles.sectionDesc}>
-        Help us understand your symptom severity and patterns.
-      </Text>
-
-      <Text style={styles.questionLabel}>How severe is your period pain?</Text>
+  const renderStep2 = () => (
+    <Animated.View key="step2" entering={FadeIn.duration(300)}>
+      <Text style={styles.questionTitle}>How severe is your period pain?</Text>
       <Text style={styles.helperText}>Move the slider to reflect your typical intensity.</Text>
       <View style={styles.sliderContainer}>
         <View style={styles.sliderLabels}>
@@ -237,13 +272,9 @@ export default function QuestionnaireScreen() {
         </View>
       </View>
 
-      <Text style={styles.questionLabel}>Where do you experience pain?</Text>
+      <Text style={styles.questionTitle}>Where do you experience pain?</Text>
       {PAIN_LOCATIONS.map((loc) => (
-        <Pressable
-          key={loc}
-          onPress={() => togglePainLocation(loc)}
-          style={styles.checkRow}
-        >
+        <Pressable key={loc} onPress={() => togglePainLocation(loc)} style={styles.checkRow}>
           <MaterialIcons
             name={painLocations.includes(loc) ? "check-circle" : "radio-button-unchecked"}
             size={22}
@@ -253,7 +284,7 @@ export default function QuestionnaireScreen() {
         </Pressable>
       ))}
 
-      <Text style={styles.questionLabel}>Digestive issues?</Text>
+      <Text style={styles.questionTitle}>Digestive issues?</Text>
       <Text style={styles.helperText}>Bloating, diarrhea, or constipation during cycle.</Text>
       <View style={styles.yesNoRow}>
         {["Yes", "No"].map((v) => (
@@ -266,37 +297,17 @@ export default function QuestionnaireScreen() {
           </Pressable>
         ))}
       </View>
-
-      <Text style={styles.questionLabel}>Physical Symptoms</Text>
-      <Text style={styles.helperText}>Select all that apply to you over the last 6 months.</Text>
-      {PHYSICAL_SYMPTOMS.map((sym) => (
-        <Pressable
-          key={sym.id}
-          onPress={() => togglePhysicalSymptom(sym.id)}
-          style={[styles.symptomCard, physicalSymptoms.includes(sym.id) && styles.symptomCardSelected]}
-        >
-          <View style={[styles.symptomIconBox, physicalSymptoms.includes(sym.id) && styles.symptomIconBoxSelected]}>
-            <MaterialIcons name={sym.icon} size={22} color={physicalSymptoms.includes(sym.id) ? C.primaryLight : C.textSecondary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.symptomLabel}>{sym.label}</Text>
-            <Text style={styles.symptomDesc}>{sym.desc}</Text>
-          </View>
-        </Pressable>
-      ))}
     </Animated.View>
   );
 
-  const renderStep2 = () => (
-    <Animated.View key="step2" entering={FadeIn.duration(300)}>
+  const renderStep3 = () => (
+    <Animated.View key="step3" entering={FadeIn.duration(300)}>
       <View style={styles.finalStepBadge}>
         <Text style={styles.finalStepText}>Final Step</Text>
-        <Text style={styles.finalStepSub}>Step 3 of 3</Text>
+        <Text style={styles.finalStepSub}>Step 4 of 4</Text>
       </View>
 
-      <Text style={styles.sectionTitle}>Clinical History</Text>
-
-      <Text style={styles.questionLabel}>Have you ever been diagnosed with insulin resistance?</Text>
+      <Text style={styles.questionTitle}>Have you ever been diagnosed with insulin resistance?</Text>
       <View style={styles.tripleRow}>
         {["Yes", "No", "Unsure"].map((v) => (
           <Pressable
@@ -309,7 +320,7 @@ export default function QuestionnaireScreen() {
         ))}
       </View>
 
-      <Text style={styles.questionLabel}>Have you had a pelvic ultrasound in the last 12 months?</Text>
+      <Text style={styles.questionTitle}>Have you had a pelvic ultrasound in the last 12 months?</Text>
       <View style={styles.yesNoRow}>
         {["Yes", "No"].map((v) => (
           <Pressable
@@ -322,7 +333,7 @@ export default function QuestionnaireScreen() {
         ))}
       </View>
 
-      <Text style={styles.questionLabel}>How would you describe your weight history?</Text>
+      <Text style={styles.questionTitle}>How would you describe your weight history?</Text>
       {WEIGHT_OPTIONS.map((opt) => (
         <Pressable
           key={opt.label}
@@ -331,25 +342,10 @@ export default function QuestionnaireScreen() {
         >
           <View style={styles.optionCardContent}>
             <MaterialIcons name={opt.icon} size={22} color={weightHistory === opt.label ? C.primaryLight : C.textSecondary} />
-            <Text style={[styles.optionLabel, weightHistory === opt.label && styles.optionLabelSelected, { marginLeft: 12 }]}>
-              {opt.label}
-            </Text>
+            <Text style={[styles.optionLabel, weightHistory === opt.label && styles.optionLabelSelected, { marginLeft: 12 }]}>{opt.label}</Text>
           </View>
         </Pressable>
       ))}
-
-      <Text style={styles.questionLabel}>Select any conditions present in your immediate family.</Text>
-      <View style={styles.chipRow}>
-        {FAMILY_CONDITIONS.map((cond) => (
-          <Pressable
-            key={cond}
-            onPress={() => toggleFamilyCondition(cond)}
-            style={[styles.chip, familyConditions.includes(cond) && styles.chipSelected]}
-          >
-            <Text style={[styles.chipText, familyConditions.includes(cond) && styles.chipTextSelected]}>{cond}</Text>
-          </Pressable>
-        ))}
-      </View>
     </Animated.View>
   );
 
@@ -357,43 +353,54 @@ export default function QuestionnaireScreen() {
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
         <Pressable onPress={prevStep} style={styles.backBtn}>
-          <Feather name="arrow-left" size={22} color={C.text} />
+          <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
-        <View style={styles.progressRow}>
-          {[0, 1, 2].map((i) => (
-            <View
-              key={i}
-              style={[
-                styles.progressDot,
-                i <= step && styles.progressDotActive,
-              ]}
-            />
-          ))}
-        </View>
-        <Text style={styles.stepLabel}>Step {step + 1} of 3</Text>
+        <Text style={styles.headerTitle}>{STEP_TITLES[step]}</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <View style={styles.progressSection}>
+        <Text style={styles.stepIndicator}>STEP {step + 1} OF {totalSteps}</Text>
+        <Text style={styles.percentText}>{progressPercent}% Complete</Text>
+      </View>
+      <View style={styles.progressBarBg}>
+        <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
       </View>
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: bottomPad + 100 }}
+        contentContainerStyle={{ paddingBottom: bottomPad + 120 }}
         showsVerticalScrollIndicator={false}
       >
         {step === 0 && renderStep0()}
         {step === 1 && renderStep1()}
         {step === 2 && renderStep2()}
+        {step === 3 && renderStep3()}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: bottomPad + 12 }]}>
-        <Pressable
-          onPress={nextStep}
-          style={({ pressed }) => [
-            styles.nextBtn,
-            pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-          ]}
-        >
-          <Text style={styles.nextText}>{step === 2 ? "Review & Submit" : "Continue"}</Text>
-          <MaterialIcons name="arrow-forward" size={20} color="#fff" />
-        </Pressable>
+        <View style={styles.footerButtons}>
+          <Pressable
+            onPress={prevStep}
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <Feather name="arrow-left" size={18} color={C.textSecondary} />
+            <Text style={styles.backButtonText}>Back</Text>
+          </Pressable>
+          <Pressable
+            onPress={nextStep}
+            style={({ pressed }) => [
+              styles.nextBtn,
+              pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+            ]}
+          >
+            <Text style={styles.nextText}>{step === totalSteps - 1 ? "Review & Submit" : "Next Step"}</Text>
+            <MaterialIcons name="arrow-forward" size={20} color="#fff" />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -406,7 +413,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    gap: 12,
   },
   backBtn: {
     width: 40,
@@ -414,63 +420,74 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  progressRow: { flexDirection: "row", gap: 6, flex: 1 },
-  progressDot: {
+  headerTitle: {
     flex: 1,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: C.surfaceHighlight,
+    fontFamily: "Manrope_700Bold",
+    fontSize: 18,
+    color: C.text,
+    textAlign: "center",
   },
-  progressDotActive: { backgroundColor: C.primary },
-  stepLabel: {
-    fontFamily: "Manrope_500Medium",
+  progressSection: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    marginBottom: 8,
+  },
+  stepIndicator: {
+    fontFamily: "Manrope_700Bold",
+    fontSize: 12,
+    color: C.primaryLight,
+    letterSpacing: 1,
+  },
+  percentText: {
+    fontFamily: "Manrope_400Regular",
     fontSize: 13,
     color: C.textTertiary,
   },
-  scroll: { flex: 1, paddingHorizontal: 20 },
-  sectionTitle: {
-    fontFamily: "Manrope_700Bold",
-    fontSize: 24,
-    color: C.text,
+  progressBarBg: {
+    height: 4,
+    backgroundColor: C.surfaceHighlight,
+    marginHorizontal: 20,
+    borderRadius: 2,
     marginBottom: 8,
-    marginTop: 8,
   },
-  sectionDesc: {
-    fontFamily: "Manrope_400Regular",
-    fontSize: 14,
-    color: C.textSecondary,
-    lineHeight: 21,
-    marginBottom: 28,
+  progressBarFill: {
+    height: 4,
+    backgroundColor: C.primary,
+    borderRadius: 2,
   },
-  questionLabel: {
-    fontFamily: "Manrope_600SemiBold",
-    fontSize: 16,
+  scroll: { flex: 1, paddingHorizontal: 20 },
+  questionTitle: {
+    fontFamily: "Manrope_700Bold",
+    fontSize: 20,
     color: C.text,
-    marginBottom: 12,
-    marginTop: 24,
+    marginBottom: 16,
+    marginTop: 28,
+    lineHeight: 28,
   },
   helperText: {
     fontFamily: "Manrope_400Regular",
     fontSize: 13,
     color: C.textTertiary,
     marginBottom: 12,
-    marginTop: -4,
+    marginTop: -8,
   },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
     borderRadius: 8,
     backgroundColor: C.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.border,
   },
   chipSelected: {
     backgroundColor: C.primaryDim,
-    borderColor: C.primaryBorder,
+    borderColor: C.primaryLight,
   },
   chipText: {
-    fontFamily: "Manrope_500Medium",
+    fontFamily: "Manrope_600SemiBold",
     fontSize: 14,
     color: C.textSecondary,
   },
@@ -481,6 +498,86 @@ const styles = StyleSheet.create({
     color: C.textTertiary,
     marginTop: 2,
   },
+  relationRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  relationCard: {
+    flex: 1,
+    alignItems: "center",
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    paddingVertical: 20,
+    gap: 10,
+  },
+  relationCardSelected: {
+    backgroundColor: C.primaryDim,
+    borderColor: C.primaryLight,
+  },
+  relationIconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: C.surfaceHighlight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  relationIconBoxSelected: {
+    backgroundColor: "rgba(91,43,238,0.25)",
+  },
+  relationLabel: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.textSecondary,
+  },
+  relationLabelSelected: { color: C.text },
+  radioCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: C.surface,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    padding: 16,
+    marginBottom: 10,
+    gap: 14,
+  },
+  radioCardSelected: {
+    backgroundColor: C.primaryDim,
+    borderColor: C.primaryLight,
+  },
+  radioCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: C.textTertiary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioCircleSelected: {
+    borderColor: C.primaryLight,
+  },
+  radioInner: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: C.primaryLight,
+  },
+  radioLabel: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.text,
+  },
+  radioLabelSelected: { color: C.text },
+  radioSub: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 12,
+    color: C.textTertiary,
+    marginTop: 2,
+  },
   periodChip: {
     flex: 1,
     minWidth: 90,
@@ -488,21 +585,21 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     backgroundColor: C.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.border,
     alignItems: "center",
   },
   optionCard: {
     backgroundColor: C.surface,
     borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.border,
     padding: 14,
     marginBottom: 8,
   },
   optionCardSelected: {
     backgroundColor: C.primaryDim,
-    borderColor: C.primaryBorder,
+    borderColor: C.primaryLight,
   },
   optionCardContent: {
     flexDirection: "row",
@@ -524,7 +621,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
     borderRadius: 8,
     padding: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.border,
   },
   flowLabel: {
@@ -555,7 +652,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
     borderRadius: 8,
     padding: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.border,
   },
   sliderLabels: {
@@ -630,13 +727,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     backgroundColor: C.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.border,
     alignItems: "center",
   },
   yesNoBtnSelected: {
     backgroundColor: C.primaryDim,
-    borderColor: C.primaryBorder,
+    borderColor: C.primaryLight,
   },
   yesNoText: {
     fontFamily: "Manrope_600SemiBold",
@@ -644,43 +741,6 @@ const styles = StyleSheet.create({
     color: C.textSecondary,
   },
   yesNoTextSelected: { color: C.primaryLight },
-  symptomCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: C.surface,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 14,
-    marginBottom: 8,
-    gap: 14,
-  },
-  symptomCardSelected: {
-    backgroundColor: C.primaryDim,
-    borderColor: C.primaryBorder,
-  },
-  symptomIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: C.surfaceHighlight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  symptomIconBoxSelected: {
-    backgroundColor: "rgba(91,43,238,0.25)",
-  },
-  symptomLabel: {
-    fontFamily: "Manrope_600SemiBold",
-    fontSize: 15,
-    color: C.text,
-  },
-  symptomDesc: {
-    fontFamily: "Manrope_400Regular",
-    fontSize: 12,
-    color: C.textTertiary,
-    marginTop: 2,
-  },
   finalStepBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -688,7 +748,8 @@ const styles = StyleSheet.create({
     backgroundColor: C.primaryDim,
     borderRadius: 8,
     padding: 12,
-    marginBottom: 16,
+    marginTop: 8,
+    marginBottom: 8,
     borderWidth: 1,
     borderColor: C.primaryBorder,
   },
@@ -708,13 +769,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     backgroundColor: C.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.border,
     alignItems: "center",
   },
   tripleBtnSelected: {
     backgroundColor: C.primaryDim,
-    borderColor: C.primaryBorder,
+    borderColor: C.primaryLight,
   },
   tripleText: {
     fontFamily: "Manrope_600SemiBold",
@@ -733,7 +794,28 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: C.border,
   },
+  footerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: C.border,
+  },
+  backButtonText: {
+    fontFamily: "Manrope_600SemiBold",
+    fontSize: 15,
+    color: C.textSecondary,
+  },
   nextBtn: {
+    flex: 1,
     backgroundColor: C.primary,
     borderRadius: 12,
     paddingVertical: 16,
