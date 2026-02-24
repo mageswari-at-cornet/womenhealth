@@ -14,9 +14,7 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Svg, { Circle, G, Text as SvgText } from "react-native-svg";
-import Colors from "@/constants/colors";
-
-const C = Colors.dark;
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface Finding {
   test: string;
@@ -65,7 +63,7 @@ const TEST_IMPLICATIONS: Record<string, { abnormal: string; critical: string; ar
   "hs-CRP": { abnormal: "Elevated inflammatory markers", critical: "High systemic inflammation", area: "endometriosis" },
 };
 
-function buildDiagnostics(results: Record<string, string>, statuses: Record<string, string>): DiagnosticArea[] {
+function buildDiagnostics(results: Record<string, string>, statuses: Record<string, string>, C: any): DiagnosticArea[] {
   const areaFindings: Record<string, Finding[]> = {
     pcos: [],
     endometriosis: [],
@@ -135,9 +133,8 @@ const PIE_STROKE = 20;
 const PIE_CENTER = PIE_SIZE / 2;
 const PIE_CIRCUMFERENCE = 2 * Math.PI * PIE_RADIUS;
 
-const SLICE_COLORS = [C.primaryLight, "#F472B6", C.warning, C.info, C.success];
-
-function FertilityPieChart({ diagnostics }: { diagnostics: DiagnosticArea[] }) {
+function FertilityPieChart({ diagnostics, C }: { diagnostics: DiagnosticArea[]; C: any }) {
+  const styles = createStyles(C);
   const maxPossible = 95 * 5;
   const totalRisk = diagnostics.reduce((s, d) => s + d.score, 0);
   const fertilityScore = Math.max(0, Math.round(100 - (totalRisk / maxPossible) * 100));
@@ -213,7 +210,7 @@ function FertilityPieChart({ diagnostics }: { diagnostics: DiagnosticArea[] }) {
           <View key={d.title} style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: d.color }]} />
             <Text style={styles.legendLabel}>{d.title}</Text>
-            <Text style={[styles.legendValue, { color: getLikelihoodColorStatic(d.likelihood) }]}>
+            <Text style={[styles.legendValue, { color: getLikelihoodColorStatic(d.likelihood, C) }]}>
               {d.likelihood}
             </Text>
           </View>
@@ -223,7 +220,7 @@ function FertilityPieChart({ diagnostics }: { diagnostics: DiagnosticArea[] }) {
   );
 }
 
-function getLikelihoodColorStatic(likelihood: string) {
+function getLikelihoodColorStatic(likelihood: string, C: any) {
   switch (likelihood) {
     case "High": return C.error;
     case "Moderate": return C.warning;
@@ -236,6 +233,8 @@ export default function DiagnosticsScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { colors: C, mode, toggleTheme } = useTheme();
+  const styles = createStyles(C);
 
   const scrollRef = useRef<ScrollView>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticArea[]>([]);
@@ -249,11 +248,11 @@ export default function DiagnosticsScreen() {
       const statusesRaw = await AsyncStorage.getItem("labStatuses");
       const results = resultsRaw ? JSON.parse(resultsRaw) : {};
       const statuses = statusesRaw ? JSON.parse(statusesRaw) : {};
-      const areas = buildDiagnostics(results, statuses);
+      const areas = buildDiagnostics(results, statuses, C);
       setDiagnostics(areas);
       setTotalFindings(areas.reduce((sum, a) => sum + a.findings.length, 0));
     })();
-  }, []);
+  }, [C]);
 
   const toggleExpand = (idx: number) => {
     Haptics.selectionAsync();
@@ -285,7 +284,9 @@ export default function DiagnosticsScreen() {
           <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Diagnostic Analysis</Text>
-        <View style={{ width: 40 }} />
+        <Pressable onPress={toggleTheme} style={{ padding: 8 }}>
+          <Feather name={mode === "dark" ? "sun" : "moon"} size={22} color={C.text} />
+        </Pressable>
       </View>
 
       <ScrollView
@@ -312,7 +313,7 @@ export default function DiagnosticsScreen() {
             <Text style={styles.pieSectionTitle}>Fertility Health Score</Text>
             {diagnostics.length > 0 ? (
               <>
-                <FertilityPieChart diagnostics={diagnostics} />
+                <FertilityPieChart diagnostics={diagnostics} C={C} />
                 <View style={styles.scoreStatusRow}>
                   <View style={[styles.scoreStatusDot, { backgroundColor: getScoreColor(fertilityScore) }]} />
                   <Text style={[styles.scoreStatusText, { color: getScoreColor(fertilityScore) }]}>
@@ -344,7 +345,7 @@ export default function DiagnosticsScreen() {
 
         {diagnostics.map((area, idx) => {
           const isExpanded = expandedIdx === idx;
-          const likelihoodColor = getLikelihoodColorStatic(area.likelihood);
+          const likelihoodColor = getLikelihoodColorStatic(area.likelihood, C);
           return (
             <Animated.View key={area.title} entering={FadeInDown.delay(250 + idx * 60).duration(400)}>
               <Pressable onPress={() => toggleExpand(idx)} style={styles.areaCard}>
@@ -453,7 +454,7 @@ export default function DiagnosticsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   header: {
     flexDirection: "row",

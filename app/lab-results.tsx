@@ -14,9 +14,7 @@ import { MaterialIcons, Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Colors from "@/constants/colors";
-
-const C = Colors.dark;
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface TestDef {
   name: string;
@@ -40,7 +38,7 @@ interface SectionDef {
   categories: CategoryDef[];
 }
 
-const SECTIONS: SectionDef[] = [
+const getSections = (C: any): SectionDef[] => [
   {
     section: "Blood Test",
     icon: "water-drop",
@@ -140,6 +138,9 @@ export default function LabResultsScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { colors: C, mode, toggleTheme } = useTheme();
+  const styles = createStyles(C);
+  const SECTIONS = getSections(C);
 
   const scrollRef = useRef<ScrollView>(null);
   const [results, setResults] = useState<Record<string, string>>({});
@@ -203,7 +204,9 @@ export default function LabResultsScreen() {
           <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Lab Results</Text>
-        <View style={{ width: 40 }} />
+        <Pressable onPress={toggleTheme} style={{ padding: 8 }}>
+          <Feather name={mode === "dark" ? "sun" : "moon"} size={22} color={C.text} />
+        </Pressable>
       </View>
 
       <ScrollView
@@ -337,7 +340,7 @@ export default function LabResultsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   header: {
     flexDirection: "row",

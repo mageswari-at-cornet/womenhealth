@@ -13,9 +13,7 @@ import { router } from "expo-router";
 import { MaterialIcons, Feather } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
-
-const C = Colors.dark;
+import { useTheme } from "@/contexts/ThemeContext";
 
 const MAPPING_STEPS = [
   { icon: "favorite-border" as const, label: "Symptoms", desc: "Mapping 12 indicators..." },
@@ -31,7 +29,7 @@ const JOURNEY_STAGES = [
   { label: "Diagnosis", complete: false },
 ];
 
-const CARDS = [
+const getCards = (C: any) => [
   {
     icon: "fact-check" as const,
     title: "Symptoms Review",
@@ -66,6 +64,9 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { colors: C, mode, toggleTheme } = useTheme();
+  const styles = createStyles(C);
+  const CARDS = getCards(C);
   const scrollRef = useRef<ScrollView>(null);
 
   const [mappingDone, setMappingDone] = useState(false);
@@ -99,7 +100,9 @@ export default function DashboardScreen() {
           <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Patient Journey</Text>
-        <View style={{ width: 40 }} />
+        <Pressable onPress={toggleTheme} style={{ padding: 8 }}>
+          <Feather name={mode === "dark" ? "sun" : "moon"} size={22} color={C.text} />
+        </Pressable>
       </View>
 
       <ScrollView
@@ -239,7 +242,7 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   header: {
     flexDirection: "row",

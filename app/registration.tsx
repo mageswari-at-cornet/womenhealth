@@ -15,9 +15,7 @@ import { MaterialIcons, Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Colors from "@/constants/colors";
-
-const C = Colors.dark;
+import { useTheme } from "@/contexts/ThemeContext";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Unknown"];
 
@@ -25,6 +23,8 @@ export default function RegistrationScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { colors: C, mode, toggleTheme } = useTheme();
+  const styles = createStyles(C);
   const scrollRef = useRef<ScrollView>(null);
 
   const [fullName, setFullName] = useState("");
@@ -81,7 +81,9 @@ export default function RegistrationScreen() {
           <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Patient Registration</Text>
-        <View style={{ width: 40 }} />
+        <Pressable onPress={toggleTheme} style={{ padding: 8 }}>
+          <Feather name={mode === "dark" ? "sun" : "moon"} size={22} color={C.text} />
+        </Pressable>
       </View>
 
       <KeyboardAvoidingView
@@ -253,7 +255,7 @@ export default function RegistrationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   header: {
     flexDirection: "row",
