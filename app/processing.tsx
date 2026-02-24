@@ -11,9 +11,7 @@ import { router } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
-
-const C = Colors.dark;
+import { useTheme } from "@/contexts/ThemeContext";
 
 const STEPS = [
   { icon: "favorite-border" as const, label: "Symptoms", desc: "Mapping 12 indicators..." },
@@ -23,6 +21,7 @@ const STEPS = [
 ];
 
 export default function ProcessingScreen() {
+  const { colors: C } = useTheme();
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -48,6 +47,8 @@ export default function ProcessingScreen() {
 
     return () => timers.forEach(clearTimeout);
   }, []);
+
+  const styles = createStyles(C);
 
   return (
     <View style={[styles.container, { paddingTop: topPad + 60 }]}>
@@ -103,7 +104,7 @@ export default function ProcessingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: C.background,

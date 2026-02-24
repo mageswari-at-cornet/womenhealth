@@ -13,9 +13,7 @@ import { MaterialIcons, Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Colors from "@/constants/colors";
-
-const C = Colors.dark;
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface RecommendedTest {
   name: string;
@@ -311,11 +309,6 @@ function getRecommendedTests(data: any): RecommendedTest[] {
 }
 
 const PRIORITY_ORDER = { Essential: 0, Recommended: 1, Optional: 2 };
-const PRIORITY_COLORS = {
-  Essential: C.error,
-  Recommended: C.warning,
-  Optional: C.info,
-};
 const CATEGORY_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
   Hormonal: "biotech",
   Fertility: "favorite",
@@ -328,6 +321,7 @@ const CATEGORY_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
 };
 
 export default function RecommendedTestsScreen() {
+  const { colors: C, mode, toggleTheme } = useTheme();
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -335,6 +329,12 @@ export default function RecommendedTestsScreen() {
 
   const [tests, setTests] = useState<RecommendedTest[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  const PRIORITY_COLORS = {
+    Essential: C.error,
+    Recommended: C.warning,
+    Optional: C.info,
+  };
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -363,6 +363,8 @@ export default function RecommendedTestsScreen() {
     setExpanded((prev) => ({ ...prev, [cat]: !prev[cat] }));
   };
 
+  const styles = createStyles(C);
+
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
@@ -370,7 +372,9 @@ export default function RecommendedTestsScreen() {
           <Feather name="chevron-left" size={24} color={C.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Recommended Tests</Text>
-        <View style={{ width: 40 }} />
+        <Pressable onPress={toggleTheme} style={{ padding: 8 }}>
+          <Feather name={mode === "dark" ? "sun" : "moon"} size={22} color={C.text} />
+        </Pressable>
       </View>
 
       <ScrollView
@@ -492,7 +496,7 @@ export default function RecommendedTestsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   header: {
     flexDirection: "row",
