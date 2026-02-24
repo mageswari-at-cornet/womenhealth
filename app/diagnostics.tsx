@@ -13,6 +13,7 @@ import { MaterialIcons, Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Svg, { Circle, G, Text as SvgText } from "react-native-svg";
 import Colors from "@/constants/colors";
 
 const C = Colors.dark;
@@ -77,7 +78,7 @@ function buildDiagnostics(results: Record<string, string>, statuses: Record<stri
     if (status === "normal" || status === "pending") return;
     const impl = TEST_IMPLICATIONS[test];
     if (!impl) return;
-    const value = results[test] || "—";
+    const value = results[test] || "";
     areaFindings[impl.area].push({
       test,
       value,
@@ -103,70 +104,132 @@ function buildDiagnostics(results: Record<string, string>, statuses: Record<stri
     return "High";
   };
 
-  const areas: DiagnosticArea[] = [
-    {
-      title: "PCOS Assessment",
-      icon: "female",
-      color: C.primaryLight,
-      likelihood: "",
-      score: 0,
-      findings: areaFindings.pcos,
-      summary: areaFindings.pcos.length > 0
-        ? "Hormonal markers suggest possible polycystic ovary syndrome. Key indicators include androgen levels and insulin resistance markers."
-        : "No significant PCOS markers detected from your lab results. Continue monitoring with your healthcare provider.",
-    },
-    {
-      title: "Endometriosis Indicators",
-      icon: "healing",
-      color: "#F472B6",
-      likelihood: "",
-      score: 0,
-      findings: areaFindings.endometriosis,
-      summary: areaFindings.endometriosis.length > 0
-        ? "Inflammatory and estrogen markers suggest possible endometriosis. Clinical correlation with symptoms is recommended."
-        : "Inflammatory markers are within acceptable ranges. Endometriosis risk appears low based on lab values alone.",
-    },
-    {
-      title: "Fertility Profile",
-      icon: "favorite",
-      color: C.warning,
-      likelihood: "",
-      score: 0,
-      findings: areaFindings.fertility,
-      summary: areaFindings.fertility.length > 0
-        ? "Some fertility markers are outside normal ranges. Further evaluation of ovarian reserve and hormonal balance is recommended."
-        : "Fertility markers appear within normal ranges. Regular monitoring is still advised.",
-    },
-    {
-      title: "Thyroid Function",
-      icon: "shield",
-      color: C.info,
-      likelihood: "",
-      score: 0,
-      findings: areaFindings.thyroid,
-      summary: areaFindings.thyroid.length > 0
-        ? "Thyroid markers indicate possible dysfunction. Thyroid disorders can mimic or exacerbate PCOS and fertility issues."
-        : "Thyroid function appears normal based on your lab results.",
-    },
-    {
-      title: "Metabolic Health",
-      icon: "favorite",
-      color: C.success,
-      likelihood: "",
-      score: 0,
-      findings: areaFindings.metabolic,
-      summary: areaFindings.metabolic.length > 0
-        ? "Metabolic markers indicate areas of concern including possible insulin resistance, inflammation, or nutritional deficiencies."
-        : "Metabolic health markers are within normal parameters.",
-    },
+  const AREA_CONFIG: { title: string; icon: keyof typeof MaterialIcons.glyphMap; color: string; key: string; summaryPos: string; summaryNeg: string }[] = [
+    { title: "PCOS", icon: "female", color: C.primaryLight, key: "pcos", summaryPos: "Hormonal markers suggest possible polycystic ovary syndrome.", summaryNeg: "No significant PCOS markers detected." },
+    { title: "Endometriosis", icon: "healing", color: "#F472B6", key: "endometriosis", summaryPos: "Inflammatory and estrogen markers suggest possible endometriosis.", summaryNeg: "Endometriosis risk appears low based on lab values." },
+    { title: "Fertility", icon: "favorite", color: C.warning, key: "fertility", summaryPos: "Some fertility markers are outside normal ranges.", summaryNeg: "Fertility markers appear within normal ranges." },
+    { title: "Thyroid", icon: "shield", color: C.info, key: "thyroid", summaryPos: "Thyroid markers indicate possible dysfunction.", summaryNeg: "Thyroid function appears normal." },
+    { title: "Metabolic", icon: "favorite", color: C.success, key: "metabolic", summaryPos: "Metabolic markers indicate areas of concern.", summaryNeg: "Metabolic health markers are within normal parameters." },
   ];
 
-  areas.forEach((area) => {
-    area.score = calcScore(area.findings);
-    area.likelihood = getLikelihood(area.score);
+  const areas: DiagnosticArea[] = AREA_CONFIG.map((cfg) => {
+    const findings = areaFindings[cfg.key];
+    const score = calcScore(findings);
+    return {
+      title: cfg.title,
+      icon: cfg.icon,
+      color: cfg.color,
+      likelihood: getLikelihood(score),
+      score,
+      findings,
+      summary: findings.length > 0 ? cfg.summaryPos : cfg.summaryNeg,
+    };
   });
 
   return areas;
+}
+
+const PIE_SIZE = 200;
+const PIE_RADIUS = 70;
+const PIE_STROKE = 20;
+const PIE_CENTER = PIE_SIZE / 2;
+const PIE_CIRCUMFERENCE = 2 * Math.PI * PIE_RADIUS;
+
+const SLICE_COLORS = [C.primaryLight, "#F472B6", C.warning, C.info, C.success];
+
+function FertilityPieChart({ diagnostics }: { diagnostics: DiagnosticArea[] }) {
+  const maxPossible = 95 * 5;
+  const totalRisk = diagnostics.reduce((s, d) => s + d.score, 0);
+  const fertilityScore = Math.max(0, Math.round(100 - (totalRisk / maxPossible) * 100));
+
+  const slices = diagnostics.map((d) => ({
+    label: d.title,
+    value: Math.max(d.score, 5),
+    color: d.color,
+    actualScore: d.score,
+  }));
+
+  const totalSliceValue = slices.reduce((s, sl) => s + sl.value, 0);
+
+  let cumulativePercent = 0;
+  const sliceElements = slices.map((slice, i) => {
+    const percent = slice.value / totalSliceValue;
+    const dashLength = percent * PIE_CIRCUMFERENCE;
+    const gapLength = PIE_CIRCUMFERENCE - dashLength;
+    const offset = PIE_CIRCUMFERENCE * 0.25 - cumulativePercent * PIE_CIRCUMFERENCE;
+    cumulativePercent += percent;
+
+    return (
+      <Circle
+        key={i}
+        cx={PIE_CENTER}
+        cy={PIE_CENTER}
+        r={PIE_RADIUS}
+        stroke={slice.color}
+        strokeWidth={PIE_STROKE}
+        fill="none"
+        strokeDasharray={`${dashLength} ${gapLength}`}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+      />
+    );
+  });
+
+  return (
+    <View style={styles.pieContainer}>
+      <Svg width={PIE_SIZE} height={PIE_SIZE}>
+        <Circle
+          cx={PIE_CENTER}
+          cy={PIE_CENTER}
+          r={PIE_RADIUS}
+          stroke={C.surfaceHighlight}
+          strokeWidth={PIE_STROKE}
+          fill="none"
+        />
+        <G>{sliceElements}</G>
+        <SvgText
+          x={PIE_CENTER}
+          y={PIE_CENTER - 10}
+          textAnchor="middle"
+          fill={C.text}
+          fontSize={36}
+          fontWeight="bold"
+        >
+          {fertilityScore}
+        </SvgText>
+        <SvgText
+          x={PIE_CENTER}
+          y={PIE_CENTER + 14}
+          textAnchor="middle"
+          fill={C.textSecondary}
+          fontSize={12}
+        >
+          Fertility Score
+        </SvgText>
+      </Svg>
+
+      <View style={styles.legendContainer}>
+        {diagnostics.map((d, i) => (
+          <View key={d.title} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: d.color }]} />
+            <Text style={styles.legendLabel}>{d.title}</Text>
+            <Text style={[styles.legendValue, { color: getLikelihoodColorStatic(d.likelihood) }]}>
+              {d.likelihood}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function getLikelihoodColorStatic(likelihood: string) {
+  switch (likelihood) {
+    case "High": return C.error;
+    case "Moderate": return C.warning;
+    case "Mild": return C.primaryLight;
+    default: return C.success;
+  }
 }
 
 export default function DiagnosticsScreen() {
@@ -192,18 +255,27 @@ export default function DiagnosticsScreen() {
     })();
   }, []);
 
-  const getLikelihoodColor = (likelihood: string) => {
-    switch (likelihood) {
-      case "High": return C.error;
-      case "Moderate": return C.warning;
-      case "Mild": return C.primaryLight;
-      default: return C.success;
-    }
-  };
-
   const toggleExpand = (idx: number) => {
     Haptics.selectionAsync();
     setExpandedIdx(expandedIdx === idx ? null : idx);
+  };
+
+  const maxPossible = 95 * 5;
+  const totalRisk = diagnostics.reduce((s, d) => s + d.score, 0);
+  const fertilityScore = Math.max(0, Math.round(100 - (totalRisk / maxPossible) * 100));
+
+  const getScoreLabel = (score: number) => {
+    if (score >= 80) return "Excellent";
+    if (score >= 60) return "Good";
+    if (score >= 40) return "Fair";
+    return "Needs Attention";
+  };
+
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return C.success;
+    if (score >= 60) return C.info;
+    if (score >= 40) return C.warning;
+    return C.error;
   };
 
   return (
@@ -235,32 +307,46 @@ export default function DiagnosticsScreen() {
           </View>
         </Animated.View>
 
-        <View style={styles.overviewRow}>
-          {diagnostics.filter((d) => d.score > 0).length > 0 ? (
-            diagnostics
-              .filter((d) => d.score > 0)
-              .sort((a, b) => b.score - a.score)
-              .slice(0, 3)
-              .map((d, i) => (
-                <Animated.View key={d.title} entering={FadeInDown.delay(i * 80).duration(400)} style={styles.overviewCard}>
-                  <View style={[styles.overviewDot, { backgroundColor: getLikelihoodColor(d.likelihood) }]} />
-                  <Text style={styles.overviewLabel} numberOfLines={1}>{d.title.replace(" Assessment", "").replace(" Indicators", "").replace(" Profile", "").replace(" Function", "").replace(" Health", "")}</Text>
-                  <Text style={[styles.overviewScore, { color: getLikelihoodColor(d.likelihood) }]}>{d.likelihood}</Text>
-                </Animated.View>
-              ))
-          ) : (
-            <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.noFindingsCard}>
-              <MaterialIcons name="check-circle" size={24} color={C.success} />
-              <Text style={styles.noFindingsText}>No abnormal findings detected. Enter your lab values and mark statuses on the Lab Results page.</Text>
-            </Animated.View>
-          )}
-        </View>
+        <Animated.View entering={FadeInDown.delay(100).duration(500)}>
+          <View style={styles.pieSection}>
+            <Text style={styles.pieSectionTitle}>Fertility Health Score</Text>
+            {diagnostics.length > 0 ? (
+              <>
+                <FertilityPieChart diagnostics={diagnostics} />
+                <View style={styles.scoreStatusRow}>
+                  <View style={[styles.scoreStatusDot, { backgroundColor: getScoreColor(fertilityScore) }]} />
+                  <Text style={[styles.scoreStatusText, { color: getScoreColor(fertilityScore) }]}>
+                    {getScoreLabel(fertilityScore)}
+                  </Text>
+                  <Text style={styles.scoreStatusDesc}>
+                    {fertilityScore >= 80
+                      ? "Your fertility markers are looking healthy."
+                      : fertilityScore >= 60
+                      ? "Mostly normal with a few areas to monitor."
+                      : fertilityScore >= 40
+                      ? "Some markers need attention. Consult your doctor."
+                      : "Multiple areas of concern. Medical consultation recommended."}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <View style={styles.emptyPie}>
+                <MaterialIcons name="pie-chart" size={40} color={C.textTertiary} />
+                <Text style={styles.emptyPieText}>Enter your lab values to generate your fertility score</Text>
+              </View>
+            )}
+          </View>
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(200).duration(400)}>
+          <Text style={styles.sectionLabel}>Detailed Assessment</Text>
+        </Animated.View>
 
         {diagnostics.map((area, idx) => {
           const isExpanded = expandedIdx === idx;
-          const likelihoodColor = getLikelihoodColor(area.likelihood);
+          const likelihoodColor = getLikelihoodColorStatic(area.likelihood);
           return (
-            <Animated.View key={area.title} entering={FadeInDown.delay(200 + idx * 60).duration(400)}>
+            <Animated.View key={area.title} entering={FadeInDown.delay(250 + idx * 60).duration(400)}>
               <Pressable onPress={() => toggleExpand(idx)} style={styles.areaCard}>
                 <View style={styles.areaHeader}>
                   <View style={[styles.areaIconBox, { backgroundColor: `${area.color}15` }]}>
@@ -281,7 +367,7 @@ export default function DiagnosticsScreen() {
                 </View>
 
                 <View style={styles.scoreBarBg}>
-                  <Animated.View style={[styles.scoreBarFill, { width: `${area.score}%`, backgroundColor: likelihoodColor }]} />
+                  <View style={[styles.scoreBarFill, { width: `${area.score}%`, backgroundColor: likelihoodColor }]} />
                 </View>
 
                 <Text style={styles.areaSummary}>{area.summary}</Text>
@@ -294,7 +380,7 @@ export default function DiagnosticsScreen() {
                         <View style={styles.findingHeader}>
                           <View style={[styles.findingStatusDot, { backgroundColor: f.status === "critical" ? C.error : C.warning }]} />
                           <Text style={styles.findingTestName}>{f.test}</Text>
-                          {!!f.value && f.value !== "—" && (
+                          {!!f.value && f.value !== "" && (
                             <Text style={styles.findingValue}>{f.value}</Text>
                           )}
                           <View style={[styles.findingStatusBadge, { backgroundColor: f.status === "critical" ? C.errorDim : C.warningDim }]}>
@@ -336,7 +422,7 @@ export default function DiagnosticsScreen() {
           <View style={styles.disclaimer}>
             <MaterialIcons name="gavel" size={16} color={C.textTertiary} />
             <Text style={styles.disclaimerText}>
-              This diagnostic analysis is generated based on the lab values you entered and is for informational purposes only. It does not constitute medical advice. Always consult with a qualified healthcare professional.
+              This diagnostic analysis is for informational purposes only. It does not constitute medical advice. Always consult with a qualified healthcare professional.
             </Text>
           </View>
         </Animated.View>
@@ -418,51 +504,95 @@ const styles = StyleSheet.create({
     color: C.textSecondary,
     lineHeight: 18,
   },
-  overviewRow: {
-    marginBottom: 20,
+  pieSection: {
+    backgroundColor: C.surface,
+    borderRadius: 14,
+    padding: 20,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: "center",
+  },
+  pieSectionTitle: {
+    fontFamily: "Manrope_700Bold",
+    fontSize: 17,
+    color: C.text,
+    marginBottom: 16,
+    alignSelf: "flex-start",
+  },
+  pieContainer: {
+    alignItems: "center",
+    width: "100%",
+  },
+  legendContainer: {
+    width: "100%",
+    marginTop: 20,
     gap: 8,
   },
-  overviewCard: {
+  legendItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: C.surface,
-    borderRadius: 10,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: C.border,
   },
-  overviewDot: {
+  legendDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
   },
-  overviewLabel: {
-    flex: 1,
-    fontFamily: "Manrope_600SemiBold",
-    fontSize: 14,
-    color: C.text,
-  },
-  overviewScore: {
-    fontFamily: "Manrope_700Bold",
-    fontSize: 14,
-  },
-  noFindingsCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: C.successDim,
-    borderRadius: 10,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: `${C.success}30`,
-  },
-  noFindingsText: {
+  legendLabel: {
     flex: 1,
     fontFamily: "Manrope_500Medium",
     fontSize: 13,
     color: C.textSecondary,
-    lineHeight: 19,
+  },
+  legendValue: {
+    fontFamily: "Manrope_700Bold",
+    fontSize: 13,
+  },
+  scoreStatusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 16,
+    backgroundColor: C.surfaceHighlight,
+    borderRadius: 10,
+    padding: 14,
+    width: "100%",
+    flexWrap: "wrap",
+  },
+  scoreStatusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  scoreStatusText: {
+    fontFamily: "Manrope_700Bold",
+    fontSize: 14,
+  },
+  scoreStatusDesc: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 12,
+    color: C.textSecondary,
+    width: "100%",
+    marginTop: 4,
+    lineHeight: 17,
+  },
+  emptyPie: {
+    alignItems: "center",
+    paddingVertical: 30,
+    gap: 12,
+  },
+  emptyPieText: {
+    fontFamily: "Manrope_400Regular",
+    fontSize: 13,
+    color: C.textTertiary,
+    textAlign: "center",
+  },
+  sectionLabel: {
+    fontFamily: "Manrope_700Bold",
+    fontSize: 16,
+    color: C.text,
+    marginBottom: 14,
   },
   areaCard: {
     backgroundColor: C.surface,
@@ -629,10 +759,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    backgroundColor: C.surfaceElevated,
+    backgroundColor: C.surface,
     borderRadius: 8,
     padding: 14,
-    marginTop: 4,
+    marginBottom: 8,
     borderWidth: 1,
     borderColor: C.border,
   },
