@@ -6,6 +6,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
+import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
+import { AuthProvider } from "@/contexts/AuthContext";
 import {
   useFonts,
   Manrope_400Regular,
@@ -19,25 +21,33 @@ import { StatusBar } from "expo-status-bar";
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
+  const { colors, mode } = useTheme();
+
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: "#0A0A0F" },
-        animation: "slide_from_right",
-      }}
-    >
-      <Stack.Screen name="index" />
-      <Stack.Screen name="questionnaire" />
-      <Stack.Screen name="processing" options={{ gestureEnabled: false }} />
-      <Stack.Screen name="dashboard" options={{ gestureEnabled: false }} />
-      <Stack.Screen name="symptoms" />
-      <Stack.Screen name="recommended-tests" />
-      <Stack.Screen name="registration" />
-      <Stack.Screen name="lab-results" />
-      <Stack.Screen name="diagnostics" />
-      <Stack.Screen name="appointment" />
-    </Stack>
+    <>
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+          animation: "slide_from_right",
+        }}
+      >
+        <Stack.Screen name="login" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="index" />
+        <Stack.Screen name="questionnaire" />
+        <Stack.Screen name="results" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="processing" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="dashboard" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="symptoms" />
+        <Stack.Screen name="recommended-tests" />
+        <Stack.Screen name="registration" />
+        <Stack.Screen name="test-selection" />
+        <Stack.Screen name="lab-results" />
+        <Stack.Screen name="diagnostics" />
+        <Stack.Screen name="appointment" />
+      </Stack>
+    </>
   );
 }
 
@@ -63,8 +73,11 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={{ flex: 1 }}>
           <KeyboardProvider>
-            <StatusBar style="light" />
-            <RootLayoutNav />
+            <ThemeProvider>
+              <AuthProvider>
+                <RootLayoutNav />
+              </AuthProvider>
+            </ThemeProvider>
           </KeyboardProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>

@@ -71,7 +71,7 @@ export default function RegistrationScreen() {
       registeredAt: new Date().toISOString(),
     };
     await AsyncStorage.setItem("registration", JSON.stringify(registration));
-    router.push("/lab-results");
+    router.push("/test-selection");
   };
 
   return (

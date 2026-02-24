@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -10,19 +10,25 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialIcons, Feather } from "@expo/vector-icons";
-import Animated, {
-  FadeInDown,
-  FadeInUp,
-} from "react-native-reanimated";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
-
-const C = Colors.dark;
+import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { colors: C, mode, toggleTheme } = useTheme();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/login");
+    }
+  }, [loading, user]);
+
+  if (loading || !user) return <View style={{ flex: 1, backgroundColor: C.background }} />;
 
   const handleBegin = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -30,7 +36,7 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: topPad }]}>
+    <View style={[{ flex: 1, backgroundColor: C.background }, { paddingTop: topPad }]}>
       <LinearGradient
         colors={["rgba(91,43,238,0.2)", "transparent"]}
         style={styles.gradientTop}
@@ -38,32 +44,36 @@ export default function WelcomeScreen() {
         end={{ x: 0.5, y: 1 }}
       />
 
+      <View style={styles.topBar}>
+        <View style={{ width: 40 }} />
+        <View style={{ flex: 1 }} />
+        <Pressable onPress={toggleTheme} style={[styles.themeBtn, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <Feather name={mode === "dark" ? "sun" : "moon"} size={20} color={C.textSecondary} />
+        </Pressable>
+      </View>
+
       <View style={styles.content}>
         <Animated.View entering={FadeInDown.delay(200).duration(600)} style={styles.brandRow}>
-          <View style={styles.logoContainer}>
+          <View style={[styles.logoContainer, { backgroundColor: C.primaryDim }]}>
             <MaterialIcons name="eco" size={28} color={C.primaryLight} />
           </View>
-          <Text style={styles.brandName}>Fertia</Text>
+          <Text style={[styles.brandName, { color: C.text }]}>Fertia</Text>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(400).duration(600)} style={styles.heroSection}>
-          <View style={styles.iconCircle}>
+          <View style={[styles.iconCircle, { backgroundColor: C.primaryDim, borderColor: C.primaryBorder }]}>
             <MaterialIcons name="female" size={48} color={C.primaryLight} />
           </View>
-          <View style={styles.decorDot} />
-          <MaterialIcons
-            name="description"
-            size={22}
-            color={C.primaryLight}
-            style={styles.decorIcon}
-          />
+          <View style={[styles.decorDot, { backgroundColor: C.primaryLight }]} />
+          <MaterialIcons name="description" size={22} color={C.primaryLight} style={styles.decorIcon} />
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(600).duration(600)}>
-          <Text style={styles.title}>
+          <Text style={[styles.greeting, { color: C.textSecondary }]}>Hello, {user.name}</Text>
+          <Text style={[styles.title, { color: C.text }]}>
             Start Your{"\n"}Fertility Journey
           </Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.subtitle, { color: C.textSecondary }]}>
             Our clinical assessment helps identify potential symptoms of PCOS and
             Endometriosis to provide you with personalized insights.
           </Text>
@@ -78,6 +88,7 @@ export default function WelcomeScreen() {
           onPress={handleBegin}
           style={({ pressed }) => [
             styles.beginButton,
+            { backgroundColor: C.primary },
             pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
           ]}
         >
@@ -87,7 +98,7 @@ export default function WelcomeScreen() {
 
         <View style={styles.secureRow}>
           <Feather name="lock" size={14} color={C.textTertiary} />
-          <Text style={styles.secureText}>Clinical Grade & Secure</Text>
+          <Text style={[styles.secureText, { color: C.textTertiary }]}>Clinical Grade & Secure</Text>
         </View>
       </Animated.View>
     </View>
@@ -95,16 +106,26 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: C.background,
-  },
   gradientTop: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     height: 300,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  themeBtn: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
+    borderWidth: 1,
   },
   content: {
     flex: 1,
@@ -121,14 +142,12 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: C.primaryDim,
     alignItems: "center",
     justifyContent: "center",
   },
   brandName: {
     fontFamily: "Manrope_700Bold",
     fontSize: 22,
-    color: C.text,
   },
   heroSection: {
     alignItems: "center",
@@ -139,9 +158,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: C.primaryDim,
     borderWidth: 1,
-    borderColor: C.primaryBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -152,7 +169,6 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: C.primaryLight,
     opacity: 0.4,
   },
   decorIcon: {
@@ -161,10 +177,15 @@ const styles = StyleSheet.create({
     left: "28%",
     opacity: 0.5,
   },
+  greeting: {
+    fontFamily: "Manrope_500Medium",
+    fontSize: 16,
+    textAlign: "center",
+    marginBottom: 8,
+  },
   title: {
     fontFamily: "Manrope_800ExtraBold",
     fontSize: 34,
-    color: C.text,
     lineHeight: 42,
     marginBottom: 16,
     textAlign: "center",
@@ -172,7 +193,6 @@ const styles = StyleSheet.create({
   subtitle: {
     fontFamily: "Manrope_400Regular",
     fontSize: 15,
-    color: C.textSecondary,
     lineHeight: 23,
     textAlign: "center",
     paddingHorizontal: 8,
@@ -182,7 +202,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   beginButton: {
-    backgroundColor: C.primary,
     borderRadius: 12,
     paddingVertical: 16,
     flexDirection: "row",
@@ -204,6 +223,5 @@ const styles = StyleSheet.create({
   secureText: {
     fontFamily: "Manrope_400Regular",
     fontSize: 13,
-    color: C.textTertiary,
   },
 });
